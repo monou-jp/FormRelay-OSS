@@ -1,0 +1,5 @@
+# FormRelay の実行に必要なライブラリ（Python 3.7 以上）
+bottle>=0.12.25
+peewee>=3.15
+Jinja2>=3.0
+itsdangerous>=2.0

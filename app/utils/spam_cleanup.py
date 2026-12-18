@@ -1,7 +1,8 @@
+"""既存の送信データをスパム判定し直す（python manage.py cleanup-spam から呼ぶ）"""
 import json
-from app.models.base import db
-from app.models.schema import Submission, FormConfig
-from app.utils.security import is_spam_content
+from ..models.base import db
+from ..models.schema import Submission, FormConfig
+from .security import is_spam_content
 
 def cleanup_spam(target_all=False):
     """
@@ -42,9 +43,3 @@ def cleanup_spam(target_all=False):
     print(f"\nScan completed.")
     print(f"Total checked: {total_checked}")
     print(f"Updated to spam: {updated_count}")
-
-if __name__ == '__main__':
-    import sys
-    # --all 引数があれば全件対象にする
-    use_all = '--all' in sys.argv
-    cleanup_spam(target_all=use_all)

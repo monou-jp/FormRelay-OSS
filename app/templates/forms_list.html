@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2">Form Settings</h1>
-    <a href="/forms/new" class="btn btn-primary">Add New Form</a>
+    <a href="{{ root }}/forms/new" class="btn btn-primary">Add New Form</a>
 </div>
 
 <div class="card">
@@ -34,8 +34,8 @@
                         {% endif %}
                     </td>
                     <td>
-                        <a href="/forms/{{ f.id }}/edit" class="btn btn-sm btn-outline-primary">Edit</a>
-                        <form action="/forms/{{ f.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this form and all its submissions?');">{{ csrf_input() }}
+                        <a href="{{ root }}/forms/{{ f.id }}/edit" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <form action="{{ root }}/forms/{{ f.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this form and all its submissions?');">{{ csrf_input() }}
                             <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                         </form>
                     </td>

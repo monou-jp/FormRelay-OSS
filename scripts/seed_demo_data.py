@@ -1,33 +1,24 @@
-import os
-import json
+"""
+動作確認用のデモデータ（フォーム3件と送信データ）を投入します。本番環境では実行しないでください。
+
+    python scripts/seed_demo_data.py
+"""
 import datetime
+import json
+import os
 import random
-from app.models.base import db
-from app.models.schema import User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
-from app.utils.auth import hash_password
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from main import init_db  # noqa: E402
+from app.models.schema import User, FormConfig, Submission, MailLog, StatusHistory  # noqa: E402
+
 
 def seed_data():
-    # 1. データベース接続
-    db.connect()
-    print("Database connected.")
-
-    # 2. テーブル作成（存在しない場合）
-    db.create_tables([User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit])
-    print("Tables ensured.")
-
-    # 3. 初期管理者の作成
-    admin_user, created = User.get_or_create(
-        username='admin',
-        defaults={
-            'password': hash_password('admin123'),
-            'role': 'admin',
-            'email': 'admin@example.com'
-        }
-    )
-    if created:
-        print("Admin user created: admin / admin123")
-    else:
-        print("Admin user already exists.")
+    # 1. テーブル作成と初期管理者（未作成なら data/initial_admin_password.txt にパスワードを出力）
+    init_db()
+    admin_user = User.select().where(User.role == 'admin').first()
 
     # 4. FormConfigの作成
     forms_data = [
@@ -142,7 +133,7 @@ def seed_data():
             MailLog.create(
                 submission=sub,
                 recipient=form.notify_email.split(',')[0].strip(),
-                subject=form.subject_template.format(form_name=form.name, **data),
+                subject=form.subject_template.replace('{form_name}', form.name),
                 body=f"新しい送信がありました。\n\nデータ: {data_json}",
                 status='success',
                 sent_at=created_at + datetime.timedelta(seconds=5)

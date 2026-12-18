@@ -13,16 +13,21 @@
                     <div class="card-body p-4">
                         <h2 class="card-title mb-4">Contact Us</h2>
                         
-                        <!-- FormRelay Submission Form -->
+                        <!--
+                          FormRelay の送信フォーム例（通常の POST）
+                          ・action は FormRelay を設置した URL に書き換えてください
+                          ・form_id は管理画面で作ったフォームの Form ID に合わせてください
+                            （scripts/seed_demo_data.py を実行すると contact-form が作られます）
+                        -->
                         <form action="http://localhost:8080/api/form" method="POST" enctype="multipart/form-data">
-                            <!-- Required: form_id -->
-                            <input type="hidden" name="form_id" value="contact-form-v1">
-                            
-                            <!-- Optional: redirect after submission -->
-                            <!-- <input type="hidden" name="_next" value="https://example.com/thanks"> -->
+                            <!-- 必須: form_id -->
+                            <input type="hidden" name="form_id" value="contact-form">
 
-                            <!-- Optional: Honeypot for spam protection -->
-                            <input type="text" name="_honeypot" style="display:none">
+                            <!-- 任意: 送信後の移動先（許可ドメインと同じサイトの URL だけ使えます） -->
+                            <!-- <input type="hidden" name="_next" value="https://example.com/thanks.html"> -->
+
+                            <!-- 任意: スパム対策のハニーポット（人には見えない項目。入力があるとスパム扱い） -->
+                            <input type="text" name="_honeypot" style="display:none" tabindex="-1" autocomplete="off">
 
                             <div class="mb-3">
                                 <label class="form-label">Name</label>

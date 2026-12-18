@@ -2,7 +2,7 @@ import unittest
 import json
 from app.models.base import db
 from app.models.schema import ALL_MODELS, User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
-from cleanup_spam import cleanup_spam
+from app.utils.spam_cleanup import cleanup_spam
 
 class TestCleanupSpam(unittest.TestCase):
     def setUp(self):

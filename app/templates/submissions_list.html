@@ -5,11 +5,11 @@
     <h1 class="h2">{% if trash %}Trash{% else %}Submissions{% endif %} <small class="text-muted fs-6">({{ total_count }})</small></h1>
     <div class="btn-toolbar gap-2">
         {% if trash %}
-        <a href="/submissions" class="btn btn-sm btn-outline-secondary">Back to Submissions</a>
+        <a href="{{ root }}/submissions" class="btn btn-sm btn-outline-secondary">Back to Submissions</a>
         {% else %}
-        <a href="/submissions?trash=1" class="btn btn-sm btn-outline-secondary">Trash ({{ trash_count }})</a>
+        <a href="{{ root }}/submissions?trash=1" class="btn btn-sm btn-outline-secondary">Trash ({{ trash_count }})</a>
         {% endif %}
-        <a href="/submissions/export.csv?{{ export_qs }}" class="btn btn-sm btn-outline-success">Export CSV</a>
+        <a href="{{ root }}/submissions/export.csv?{{ export_qs }}" class="btn btn-sm btn-outline-success">Export CSV</a>
     </div>
 </div>
 {% if trash and retention_days %}
@@ -56,7 +56,7 @@
             </div>
             <div class="col-auto">
                 <button type="submit" class="btn btn-primary">Filter</button>
-                <a href="/submissions" class="btn btn-outline-secondary">Clear</a>
+                <a href="{{ root }}/submissions" class="btn btn-outline-secondary">Clear</a>
             </div>
         </form>
     </div>
@@ -64,7 +64,7 @@
 
 <div class="card">
     <div class="card-header bg-white py-3">
-        <form action="/submissions/bulk-update" method="POST" id="bulk-form">{{ csrf_input() }}
+        <form action="{{ root }}/submissions/bulk-update" method="POST" id="bulk-form">{{ csrf_input() }}
         <div class="row align-items-center">
             <div class="col-auto">
                 <div class="input-group input-group-sm">
@@ -142,13 +142,13 @@
                     </td>
                     <td>
                         <div class="btn-group">
-                            <a href="/submissions/{{ sub.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                            <a href="{{ root }}/submissions/{{ sub.id }}" class="btn btn-sm btn-outline-primary">View</a>
                             {% if sub.status != 'spam' %}
                             <button type="submit" form="spam-form-{{ sub.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Mark as spam?')">Spam</button>
                             {% endif %}
                         </div>
                         {% if sub.status != 'spam' %}
-                        <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;">{{ csrf_input() }}</form>
+                        <form action="{{ root }}/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;">{{ csrf_input() }}</form>
                         {% endif %}
                     </td>
                 </tr>

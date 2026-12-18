@@ -11,7 +11,7 @@ from peewee import fn, JOIN, IntegrityError
 
 import config
 from ..models.schema import User, FormConfig, Submission, Attachment, MailLog, StatusHistory, VALID_STATUSES
-from .admin_base import render_template, login_required, admin_required, set_security_headers
+from .admin_base import url, render_template, login_required, admin_required, set_security_headers
 from ..utils.auth import (generate_session_token, check_password, hash_password, needs_rehash,
                           WEAK_PASSWORDS)
 from ..utils.email import send_email
@@ -39,7 +39,7 @@ def _redirect_with(path, success=None, error=None):
     if error:
         params['error'] = error
     sep = '&' if '?' in path else '?'
-    return redirect(path + (sep + urllib.parse.urlencode(params) if params else ''))
+    return redirect(url(path) + (sep + urllib.parse.urlencode(params) if params else ''))
 
 
 def _int_param(value, default, minimum=1, maximum=None):
@@ -129,13 +129,13 @@ def setup_admin_routes(app):
         _set_session_cookie(user)
         logger.info("User logged in: %s", username)
         if user.must_change_password:
-            return redirect('/change_password')
-        return redirect('/')
+            return redirect(url('/change_password'))
+        return redirect(url('/'))
 
     @app.get('/logout')
     def logout():
         response.delete_cookie(config.SESSION_NAME, path='/')
-        return redirect('/login')
+        return redirect(url('/login'))
 
     # --- Dashboard ---
     @app.get('/')

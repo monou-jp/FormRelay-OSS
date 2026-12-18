@@ -146,3 +146,22 @@ class TestRetention(_Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestSubdirectoryDeploy(_Base):
+    """/formrelay のようなサブフォルダに置いたときに、リンクとリダイレクトがそのフォルダを含むこと"""
+    def setUp(self):
+        super(TestSubdirectoryDeploy, self).setUp()
+        admin = User.create(username='admin', password=hash_password('password123'), role='admin')
+        app = Bottle()
+        setup_admin_routes(app)
+        self.app = TestApp(app, extra_environ={'SCRIPT_NAME': '/formrelay/index.cgi',
+                                               'REQUEST_URI': '/formrelay/'})
+        self.token = generate_session_token(admin.id, admin.password)
+
+    def test_redirect_and_links(self):
+        res = self.app.get('/')
+        self.assertIn('/formrelay/login', res.headers['Location'])
+        self.app.set_cookie(config.SESSION_NAME, self.token)
+        body = self.app.get('/').body.decode('utf-8')
+        self.assertIn('href="/formrelay/submissions"', body)

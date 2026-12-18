@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}{% if form %}Edit Form{% else %}New Form{% endif %}{% endblock %}
+{% block title %}{% if form and form.id %}Edit Form{% else %}New Form{% endif %}{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">{% if form %}Edit Form: {{ form.name }}{% else %}New Form{% endif %}</h1>
+    <h1 class="h2">{% if form and form.id %}Edit Form: {{ form.name }}{% else %}New Form{% endif %}</h1>
     <a href="/forms" class="btn btn-sm btn-outline-secondary">Back to List</a>
 </div>
 
@@ -10,8 +10,13 @@
     <div class="col-md-8">
         <div class="card">
             <div class="card-body">
-                <form action="/forms/save" method="POST">
-                    {% if form %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
+                {% if errors %}
+                <div class="alert alert-danger">
+                    <ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                </div>
+                {% endif %}
+                <form action="/forms/save" method="POST">{{ csrf_input() }}
+                    {% if form and form.id %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
                     
                     <div class="mb-3">
                         <label class="form-label">Form ID (Unique identifier for API)</label>
@@ -36,7 +41,8 @@
                     <div class="mb-3">
                         <label class="form-label">Allowed Domains (Comma separated, * for all)</label>
                         <input type="text" name="allowed_domains" class="form-control" value="{{ form.allowed_domains or '*' }}" required>
-                        <div class="form-text">CORS security check for browser submissions.</div>
+                        <div class="form-text">Sites allowed to post to this form, checked by the browser's Origin/Referer header.
+                            Examples: <code>example.com</code>, <code>https://www.example.com</code>, <code>*.example.com</code>. Use <code>*</code> to allow any site.</div>
                     </div>
 
                     <hr>
@@ -66,7 +72,11 @@
                     <div class="mb-3">
                         <label class="form-label">Validation Rules (JSON)</label>
                         <textarea name="validation_rules" class="form-control" rows="3" placeholder='{"required": ["name", "email"]}'>{{ form.validation_rules or '' }}</textarea>
-                        <div class="form-text">Define required fields or other rules in JSON format.</div>
+                        <div class="form-text">
+                            Supported keys: <code>required</code> (list), <code>email</code> (list of fields that must be an email address),
+                            <code>max_length</code> (object). Example:
+                            <code>{"required": ["name", "email"], "email": ["email"], "max_length": {"message": 2000}}</code>
+                        </div>
                     </div>
 
                     <div class="mb-3 form-check">
@@ -101,6 +111,9 @@
                 <code>&lt;input type="text" name="_honeypot" style="display:none"&gt;</code>
                 <p class="mt-3">Redirect (optional):</p>
                 <code>&lt;input type="hidden" name="_next" value="https://example.com/thanks"&gt;</code>
+                <p class="mt-1 text-muted">Only URLs on an allowed domain, the sending site or the Success URL's site are used.</p>
+                <p class="mt-3">Ajax / fetch:</p>
+                <p class="text-muted">Send <code>Accept: application/json</code> to get a JSON response instead of a redirect.</p>
             </div>
         </div>
     </div>

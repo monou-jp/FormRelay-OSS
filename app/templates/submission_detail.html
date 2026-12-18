@@ -4,7 +4,7 @@
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2">Submission Details #{{ sub.id }}</h1>
     <div class="btn-toolbar mb-2 mb-md-0">
-        <form action="/submissions/{{ sub.id }}/resend" method="POST" class="me-2">
+        <form action="/submissions/{{ sub.id }}/resend" method="POST" class="me-2">{{ csrf_input() }}
             <button type="submit" class="btn btn-sm btn-outline-secondary">
                 <i class="bi bi-send me-1"></i> Resend Notification
             </button>
@@ -89,7 +89,7 @@
                 <h5 class="card-title mb-0">CRM / Status</h5>
             </div>
             <div class="card-body">
-                <form action="/submissions/{{ sub.id }}/status" method="POST">
+                <form action="/submissions/{{ sub.id }}/status" method="POST">{{ csrf_input() }}
                     <div class="mb-3">
                         <label class="form-label">Status</label>
                         <select name="status" class="form-select">

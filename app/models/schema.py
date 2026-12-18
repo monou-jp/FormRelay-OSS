@@ -8,6 +8,7 @@ class User(BaseModel):
     email = CharField(null=True)
     role = CharField(default='user')  # 'admin' or 'user'
     is_active = BooleanField(default=True)
+    must_change_password = BooleanField(default=False)
     created_at = DateTimeField(default=datetime.datetime.now)
 
 class FormConfig(BaseModel):
@@ -64,3 +65,17 @@ class RateLimit(BaseModel):
     ip_address = CharField()
     last_request_at = DateTimeField(default=datetime.datetime.now)
     request_count = IntegerField(default=1)
+
+
+class LoginThrottle(BaseModel):
+    """ログイン失敗回数の記録（総当たり攻撃対策）"""
+    ip_address = CharField(unique=True)
+    fail_count = IntegerField(default=0)
+    last_failed_at = DateTimeField(default=datetime.datetime.now)
+
+
+# アプリが使うテーブルの一覧（create_tables 用）
+ALL_MODELS = [User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit, LoginThrottle]
+
+# 送信データのステータス
+VALID_STATUSES = ('new', 'in_progress', 'completed', 'spam')

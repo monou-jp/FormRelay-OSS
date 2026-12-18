@@ -6,7 +6,7 @@ import os
 from bottle import Bottle
 from webtest import TestApp
 from app.models.base import db
-from app.models.schema import User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
+from app.models.schema import ALL_MODELS, User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
 from app.routes.api import setup_api_routes
 import config
 
@@ -15,7 +15,7 @@ class TestNewFeatures(unittest.TestCase):
         # テスト用DB (メモリ上)
         db.init(':memory:')
         db.connect()
-        db.create_tables([User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit])
+        db.create_tables(ALL_MODELS)
         
         self.app = Bottle()
         self.app.catchall = False

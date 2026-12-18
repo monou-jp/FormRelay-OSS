@@ -37,7 +37,7 @@ def build_message(to_list, subject, body, attachments=None, is_html=True, reply_
     msg['Subject'] = strip_newlines(subject, max_length=200)
     from_name = strip_newlines(getattr(config, 'FROM_NAME', ''))
     msg['From'] = formataddr((from_name, config.FROM_EMAIL)) if from_name else config.FROM_EMAIL
-    msg['To'] = ', '.join(to_list)
+    msg['To'] = ', '.join(_split_recipients(to_list))
     msg['Date'] = formatdate(localtime=True)
     domain = config.FROM_EMAIL.split('@')[-1] if '@' in config.FROM_EMAIL else None
     msg['Message-ID'] = make_msgid(domain=domain)

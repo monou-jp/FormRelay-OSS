@@ -19,7 +19,7 @@ from ..utils.security import (check_rate_limit, validate_origin, verify_recaptch
                               safe_filename, is_valid_email)
 from ..utils.email import send_email
 from ..utils.logger import logger
-from ..utils.notify import render_subject, render_body
+from ..utils.notify import render_subject, render_body, render_auto_reply
 from ..utils.storage import ensure_private_dir
 
 API_PREFIXES = ('/api/', '/form/', '/f/')
@@ -117,6 +117,14 @@ def _find_reply_to(data):
         value = (data.get(key) or '').strip()
         if value and is_valid_email(value):
             return value
+    return None
+
+
+def _parse_first_email(value):
+    for part in (value or '').split(','):
+        part = part.strip()
+        if part and is_valid_email(part):
+            return part
     return None
 
 
@@ -293,6 +301,14 @@ def setup_api_routes(app):
             )
         else:
             logger.info("Email notification skipped for form %s (disabled)", form_id)
+
+        # 12b. 送信者への自動返信（フォーム設定でオンの場合だけ）
+        reply_to = _find_reply_to(cleaned)
+        if getattr(cfg, 'auto_reply_enabled', False) and reply_to:
+            subject, body = render_auto_reply(cfg)
+            send_email(to_list=reply_to, subject=subject, body=body, is_html=False,
+                       submission=submission,
+                       reply_to=_parse_first_email(cfg.notify_email))
 
         # 13. 応答
         return succeed("Submission received")

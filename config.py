@@ -107,6 +107,12 @@ LOG_FILE = os.path.join(DATA_DIR, 'app.log')
 BACKUP_INTERVAL_HOURS = 24              # 自動バックアップの間隔（時間）
 BACKUP_KEEP = 5                         # 残すバックアップの数
 
+# --- データの保存期間（個人情報を持ちすぎないために） ---------------------
+TRASH_RETENTION_DAYS = 30               # ごみ箱に入れたデータを完全削除するまでの日数（0 で自動削除しない）
+RETENTION_DAYS = 0                      # 受信から何日で全データを完全削除するか（0 で無期限）
+SPAM_RETENTION_DAYS = 90                # スパム判定されたデータを完全削除するまでの日数（0 で自動削除しない）
+CSV_EXPORT_LIMIT = 10000                # CSV 出力の最大件数
+
 
 # --- 環境変数による上書き -------------------------------------------------
 for _name, _value in list(globals().items()):

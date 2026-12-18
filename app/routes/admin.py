@@ -1,4 +1,6 @@
+import csv
 import datetime
+import io
 import json
 import os
 import re
@@ -17,7 +19,7 @@ from ..utils.logger import logger
 from ..utils.notify import render_subject, render_body
 from ..utils.security import (get_client_ip, is_login_locked, record_login_failure,
                               clear_login_failures, is_valid_email)
-from ..utils.backup import delete_submission_files
+from ..utils.backup import delete_submission_files, purge_submission
 
 FORM_ID_RE = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
 MIN_PASSWORD_LENGTH = 8
@@ -49,6 +51,18 @@ def _int_param(value, default, minimum=1, maximum=None):
         return default
     if maximum is not None and value > maximum:
         return maximum
+    return value
+
+
+def _csv_cell(value):
+    """表計算ソフトで数式として実行されないようにする（CSVインジェクション対策）"""
+    if value is None:
+        return ''
+    if isinstance(value, (list, dict)):
+        value = json.dumps(value, ensure_ascii=False)
+    value = str(value)
+    if value and value[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + value
     return value
 
 
@@ -172,22 +186,17 @@ def setup_admin_routes(app):
                                chart_data=chart_data)
 
     # --- Submissions ---
-    @app.get('/submissions')
-    @login_required
-    def list_submissions():
-        query_params = request.query.decode()
-        page = _int_param(query_params.get('page'), 1)
-        per_page = _int_param(query_params.get('per_page'), config.PER_PAGE, maximum=200)
-        view_mode = query_params.get('view_mode', 'standard')
-        if view_mode not in ('standard', 'detailed'):
-            view_mode = 'standard'
-        form_id = query_params.get('form_id') or ''
-        status = query_params.get('status')
+    def _submission_query(params):
+        """一覧・CSV出力で共通の絞り込み。(query, 正規化した条件) を返す"""
+        form_id = params.get('form_id') or ''
+        status = params.get('status')
         if status is None:
             status = 'exclude_spam'
-        q = (query_params.get('q') or '').strip()
+        q = (params.get('q') or '').strip()
+        trash = params.get('trash') == '1'
 
-        query = Submission.select().join(FormConfig).where(Submission.is_deleted == False)  # noqa: E712
+        query = (Submission.select().join(FormConfig)
+                 .where(Submission.is_deleted == trash))
         if form_id:
             query = query.where(FormConfig.form_id == form_id)
         if status == 'exclude_spam':
@@ -198,16 +207,29 @@ def setup_admin_routes(app):
             status = ''
         if q:
             query = query.where(Submission.data.contains(q))
+        return query, {'form_id': form_id, 'status': status, 'q': q, 'trash': '1' if trash else ''}
 
+    @app.get('/submissions')
+    @login_required
+    def list_submissions():
+        query_params = request.query.decode()
+        page = _int_param(query_params.get('page'), 1)
+        per_page = _int_param(query_params.get('per_page'), config.PER_PAGE, maximum=200)
+        view_mode = query_params.get('view_mode', 'standard')
+        if view_mode not in ('standard', 'detailed'):
+            view_mode = 'standard'
+
+        query, cond = _submission_query(query_params)
         total_count = query.count()
         total_pages = max(1, (total_count + per_page - 1) // per_page)
         page = min(page, total_pages)
         submissions = query.order_by(Submission.created_at.desc()).paginate(page, per_page)
 
         # ページ送りリンク用のクエリ文字列（page 以外の条件を引き継ぐ）
-        base_params = {'form_id': form_id, 'status': status, 'q': q,
-                       'per_page': per_page, 'view_mode': view_mode}
+        base_params = dict(cond, per_page=per_page, view_mode=view_mode)
         page_qs = urllib.parse.urlencode(base_params)
+        export_qs = urllib.parse.urlencode(cond)
+        trash_count = Submission.select().where(Submission.is_deleted == True).count()  # noqa: E712
 
         return render_template('submissions_list.html',
                                submissions=submissions,
@@ -218,10 +240,47 @@ def setup_admin_routes(app):
                                total_pages=total_pages,
                                total_count=total_count,
                                page_qs=page_qs,
+                               export_qs=export_qs,
+                               trash=bool(cond['trash']),
+                               trash_count=trash_count,
+                               retention_days=config.TRASH_RETENTION_DAYS,
                                forms=FormConfig.select().order_by(FormConfig.name),
-                               current_form_id=form_id,
-                               current_status=status,
-                               q=q)
+                               current_form_id=cond['form_id'],
+                               current_status=cond['status'],
+                               q=cond['q'])
+
+    @app.get('/submissions/export.csv')
+    @login_required
+    def export_submissions():
+        """絞り込み条件に合う送信データを CSV（Excel で開ける UTF-8 BOM 付き）で出力する"""
+        query, cond = _submission_query(request.query.decode())
+        rows = []
+        keys = []
+        for sub in query.order_by(Submission.created_at.asc()).limit(config.CSV_EXPORT_LIMIT):
+            try:
+                data = json.loads(sub.data)
+                if not isinstance(data, dict):
+                    data = {'data': sub.data}
+            except (ValueError, TypeError):
+                data = {'data': sub.data}
+            for k in data:
+                if k not in keys:
+                    keys.append(k)
+            rows.append((sub, data))
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(['id', 'created_at', 'form_id', 'form_name', 'status'] + keys)
+        for sub, data in rows:
+            writer.writerow([_csv_cell(v) for v in
+                             [sub.id, sub.created_at.strftime('%Y-%m-%d %H:%M:%S'), sub.form.form_id,
+                              sub.form.name, sub.status] + [data.get(k, '') for k in keys]])
+        logger.info("CSV export by %s: %d rows", request.user.username, len(rows))
+
+        name = 'submissions_%s.csv' % datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+        response.content_type = 'text/csv; charset=utf-8'
+        response.set_header('Content-Disposition', 'attachment; filename="%s"' % name)
+        return '\ufeff' + buf.getvalue()
 
     @app.post('/submissions/bulk-update')
     @login_required
@@ -236,8 +295,22 @@ def setup_admin_routes(app):
         try:
             subs = list(Submission.select().where(Submission.id << submission_ids))
             if action == 'delete':
-                count = (Submission.update(is_deleted=True)
+                count = (Submission.update(is_deleted=True, deleted_at=datetime.datetime.now())
                          .where(Submission.id << submission_ids).execute())
+            elif action == 'restore':
+                count = (Submission.update(is_deleted=False, deleted_at=None)
+                         .where(Submission.id << submission_ids).execute())
+                return _redirect_with('/submissions?trash=1', success=f'Restored {count} submissions')
+            elif action == 'purge':
+                # 完全削除は管理者だけ。ごみ箱に入っているものに限る
+                if request.user.role != 'admin':
+                    return _redirect_with('/submissions?trash=1', error='Only admins can delete permanently')
+                for sub in subs:
+                    if sub.is_deleted:
+                        purge_submission(sub)
+                        count += 1
+                logger.info("Purged %d submissions by %s", count, request.user.username)
+                return _redirect_with('/submissions?trash=1', success=f'Permanently deleted {count} submissions')
             elif action == 'recheck_spam':
                 from ..utils.security import is_spam_content
                 for sub in subs:
@@ -413,6 +486,9 @@ def setup_admin_routes(app):
             'cancel_url': (f.getunicode('cancel_url') or '').strip() or None,
             'require_japanese': f.get('require_japanese') == 'on',
             'validation_rules': (f.getunicode('validation_rules') or '').strip() or None,
+            'auto_reply_enabled': f.get('auto_reply_enabled') == 'on',
+            'auto_reply_subject': (f.getunicode('auto_reply_subject') or '').strip() or None,
+            'auto_reply_body': (f.getunicode('auto_reply_body') or '').strip() or None,
             'is_active': f.get('is_active') == 'on',
         }
 
@@ -430,6 +506,12 @@ def setup_admin_routes(app):
         for key in ('success_url', 'cancel_url'):
             if not _is_http_url(data[key]):
                 errors.append(f'{key} must start with http://, https:// or /.')
+        for key in ('auto_reply_subject', 'auto_reply_body'):
+            text = data[key] or ''
+            stripped = text.replace('{form_name}', '')
+            if '{' in stripped or '}' in stripped:
+                errors.append('Auto-reply templates can only use {form_name}.')
+                break
         if data['validation_rules']:
             try:
                 rules = json.loads(data['validation_rules'])

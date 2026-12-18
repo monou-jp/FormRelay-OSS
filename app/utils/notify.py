@@ -74,3 +74,31 @@ def render_body(cfg, data, submission=None, heading=None):
         link = f'{config.BASE_URL.rstrip("/")}/submissions/{submission.id}'
         body += f'<p><a href="{html.escape(link)}">管理画面で開く / View in admin</a></p>'
     return body
+
+
+DEFAULT_AUTO_REPLY_SUBJECT = '【{form_name}】お問い合わせを受け付けました'
+DEFAULT_AUTO_REPLY_BODY = (
+    'このメールは送信専用です。\n\n'
+    '{form_name} へのお問い合わせを受け付けました。\n'
+    '内容を確認のうえ、担当者よりご連絡いたします。\n\n'
+    '※お心当たりのない場合は、このメールを破棄してください。\n'
+)
+
+
+def render_auto_reply(cfg):
+    """
+    送信者への自動返信の件名と本文（テキスト）を作る。
+
+    第三者のアドレスを入力して迷惑メールを送らせる悪用を防ぐため、
+    使える差し込みは {form_name} だけにしている（送信内容は本文に入れない）。
+    """
+    values = _TemplateValues({'form_name': cfg.name})
+    try:
+        subject = _render(cfg.auto_reply_subject or DEFAULT_AUTO_REPLY_SUBJECT, values)
+    except (ValueError, IndexError, KeyError):
+        subject = _render(DEFAULT_AUTO_REPLY_SUBJECT, values)
+    try:
+        body = _render(cfg.auto_reply_body or DEFAULT_AUTO_REPLY_BODY, values)
+    except (ValueError, IndexError, KeyError):
+        body = _render(DEFAULT_AUTO_REPLY_BODY, values)
+    return strip_newlines(subject, max_length=200), body

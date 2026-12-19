@@ -1,4 +1,8 @@
 import unittest
+import pytest
+
+pytest.importorskip('selenium')  # selenium と Chrome がある環境だけで実行する
+
 import time
 import os
 import random

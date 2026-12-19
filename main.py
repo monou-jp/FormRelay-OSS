@@ -63,7 +63,7 @@ def init_db():
     db.create_tables(ALL_MODELS, safe=True)
 
     try:
-        from migrate_db import run_migrations
+        from app.migrations import run_migrations
         run_migrations()
     except Exception as e:
         logger.error("Migration failed: %s", e)
@@ -85,6 +85,16 @@ def send_static(filename):
 
 setup_api_routes(app)
 setup_admin_routes(app)
+
+
+def run_cgi():
+    """CGI として1リクエストを処理する（index.py・deploy/cgi/index.cgi から呼ぶ）"""
+    from bottle import run
+    from app.utils.backup import backup_db, run_maintenance
+    init_db()
+    backup_db()        # 前回から BACKUP_INTERVAL_HOURS 経っているときだけ実行される
+    run_maintenance()  # 保存期間を過ぎたデータの削除（1日1回）
+    run(app, server='cgi')
 
 
 if __name__ == '__main__':

@@ -99,6 +99,7 @@ SPAM_CHECK_NG_WORDS = [                 # NGワード
 # --- 画面・サーバー -------------------------------------------------------
 PER_PAGE = 20
 BASE_URL = 'http://localhost:8080'      # 通知メール内のリンクに使う管理画面のURL
+URL_PREFIX = 'auto'                     # 管理画面のリンクの先頭に付けるパス。'auto' は自動判定（例: '/formrelay'）
 DEBUG = False
 
 # --- ログ・バックアップ ---------------------------------------------------
@@ -114,9 +115,13 @@ SPAM_RETENTION_DAYS = 90                # スパム判定されたデータを�
 CSV_EXPORT_LIMIT = 10000                # CSV 出力の最大件数
 
 
+# DATA_DIR だけ変えたときに、その下のファイルも一緒に移すための記録
+_DATA_DIR_DEFAULT = DATA_DIR
+_DERIVED_DEFAULTS = {'DATABASE_PATH': DATABASE_PATH, 'LOG_FILE': LOG_FILE}
+
 # --- 環境変数による上書き -------------------------------------------------
 for _name, _value in list(globals().items()):
-    if _name.isupper() and _name not in ('BASE_DIR', 'SECRET_KEY'):
+    if _name.isupper() and not _name.startswith('_') and _name not in ('BASE_DIR', 'SECRET_KEY'):
         globals()[_name] = _env(_name, _value)
 
 # --- config_local.py による上書き ----------------------------------------
@@ -124,6 +129,11 @@ try:
     from config_local import *  # noqa: F401,F403
 except ImportError:
     pass
+
+if DATA_DIR != _DATA_DIR_DEFAULT:
+    for _name, _default in _DERIVED_DEFAULTS.items():
+        if globals()[_name] == _default:
+            globals()[_name] = os.path.join(DATA_DIR, os.path.basename(_default))
 
 
 def _load_or_create_secret_key():

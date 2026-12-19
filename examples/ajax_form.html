@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FormRelay Ajax 送信の例</title>
+</head>
+<body>
+    <!--
+      ページを移動せずに送信する例（fetch で JSON を受け取る）
+      ・ENDPOINT と form_id を自分の環境に合わせて書き換えてください
+      ・管理画面の「Allowed Domains」にこのページのドメインを登録してください
+    -->
+    <h1>お問い合わせ</h1>
+    <form id="contact">
+        <input type="hidden" name="form_id" value="contact-form">
+        <input type="text" name="_honeypot" style="display:none" tabindex="-1" autocomplete="off">
+        <p><label>お名前 <input type="text" name="name" required></label></p>
+        <p><label>メール <input type="email" name="email" required></label></p>
+        <p><label>内容 <textarea name="message" rows="5" required></textarea></label></p>
+        <p>
+            <label><input type="checkbox" name="topics[]" value="見積もり"> 見積もり</label>
+            <label><input type="checkbox" name="topics[]" value="資料請求"> 資料請求</label>
+        </p>
+        <button type="submit">送信</button>
+    </form>
+    <p id="result" role="status"></p>
+
+    <script>
+    const ENDPOINT = 'http://localhost:8080/api/form';
+
+    document.getElementById('contact').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const result = document.getElementById('result');
+        result.textContent = '送信中…';
+        try {
+            const res = await fetch(ENDPOINT, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },  // JSON で結果を受け取る
+                body: new FormData(e.target),
+            });
+            const json = await res.json();
+            if (res.ok) {
+                result.textContent = '送信しました。ありがとうございました。';
+                e.target.reset();
+            } else {
+                result.textContent = '送信できませんでした: ' + (json.error || res.status);
+            }
+        } catch (err) {
+            result.textContent = '通信エラーが発生しました。';
+        }
+    });
+    </script>
+</body>
+</html>

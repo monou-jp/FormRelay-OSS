@@ -46,12 +46,34 @@ def csrf_input():
     return Markup(f'<input type="hidden" name="csrf_token" value="{token}">')
 
 
+def url_root():
+    """
+    アプリを置いた場所のパス（ドメイン直下なら ''、/formrelay に置いたなら '/formrelay'）。
+    /formrelay/index.py/login のように直接アクセスされた場合は '/formrelay/index.py' を返し、
+    .htaccess の書き換えで /formrelay/login と呼ばれた場合は '/formrelay' を返す。
+    """
+    prefix = getattr(config, 'URL_PREFIX', 'auto')
+    if prefix != 'auto':
+        return (prefix or '').rstrip('/')
+    script = (request.environ.get('SCRIPT_NAME') or '').rstrip('/')
+    uri = request.environ.get('REQUEST_URI')
+    if script and uri is not None and not uri.startswith(script):
+        script = script.rsplit('/', 1)[0]
+    return script
+
+
+def url(path):
+    """アプリ内のパスを、置いた場所を含む URL パスにする"""
+    return url_root() + path
+
+
 def render_template(template_name, **kwargs):
     template = _env.get_template(template_name)
     kwargs['request'] = request
     kwargs['config'] = config
     kwargs['user'] = getattr(request, 'user', None)
     kwargs['csrf_input'] = csrf_input
+    kwargs['root'] = url_root()
     return template.render(**kwargs)
 
 
@@ -87,7 +109,7 @@ def login_required(callback):
         set_security_headers()
         user = _load_user()
         if user is None:
-            return redirect('/login')
+            return redirect(url('/login'))
         request.user = user
 
         # 状態を変える操作は CSRF トークンを確認する
@@ -99,7 +121,7 @@ def login_required(callback):
 
         # 初期パスワードのままなら変更を求める
         if user.must_change_password and request.path not in ('/change_password', '/logout'):
-            return redirect('/change_password')
+            return redirect(url('/change_password'))
 
         return callback(*args, **kwargs)
     wrapper.__name__ = getattr(callback, '__name__', 'wrapper')

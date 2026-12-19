@@ -91,7 +91,7 @@ def cmd_test_mail(args):
 
 
 def cmd_cleanup_spam(args):
-    from cleanup_spam import cleanup_spam
+    from app.utils.spam_cleanup import cleanup_spam
     cleanup_spam(target_all='--all' in args)
 
 

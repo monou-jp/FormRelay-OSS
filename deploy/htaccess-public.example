@@ -1,0 +1,18 @@
+# アプリ本体をまるごと公開フォルダに置く場合の .htaccess（index.py と同じフォルダに置く）
+# 可能なら deploy/cgi/index.cgi を使い、本体は公開フォルダの外に置いてください。
+DirectoryIndex index.py
+Options +ExecCGI -Indexes
+AddHandler cgi-script .py
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # 内部のフォルダ・ファイルには外からアクセスさせない
+    RewriteRule ^(app|data|uploads|tests|scripts|deploy|docs|examples|\.git)(/|$) - [F,L]
+    RewriteRule ^(config|config_local|main|wsgi|manage)\.py$ - [F,L]
+    RewriteRule \.(db|bak|log|key|txt|md|example|cfg|ini)$ - [F,L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(.*)$ index.py/$1 [QSA,L]
+</IfModule>

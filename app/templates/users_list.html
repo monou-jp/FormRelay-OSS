@@ -25,7 +25,7 @@
                             <td><span class="badge bg-secondary">{{ u.role }}</span></td>
                             <td>
                                 <div class="btn-group">
-                                    <form action="/users/{{ u.id }}/toggle" method="POST" class="d-inline">{{ csrf_input() }}
+                                    <form action="{{ root }}/users/{{ u.id }}/toggle" method="POST" class="d-inline">{{ csrf_input() }}
                                         <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}">
                                             <i class="bi bi-power"></i>
                                         </button>
@@ -39,7 +39,7 @@
                                 <div class="modal fade" id="resetModal{{ u.id }}" tabindex="-1" aria-hidden="true">
                                     <div class="modal-dialog">
                                         <div class="modal-content">
-                                            <form action="/users/{{ u.id }}/reset_password" method="POST">{{ csrf_input() }}
+                                            <form action="{{ root }}/users/{{ u.id }}/reset_password" method="POST">{{ csrf_input() }}
                                                 <div class="modal-header">
                                                     <h5 class="modal-title">Reset Password for {{ u.username }}</h5>
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -73,7 +73,7 @@
                 <h5 class="card-title mb-0">Add New User</h5>
             </div>
             <div class="card-body">
-                <form action="/users/add" method="POST">{{ csrf_input() }}
+                <form action="{{ root }}/users/add" method="POST">{{ csrf_input() }}
                     <div class="mb-3">
                         <label class="form-label">Username</label>
                         <input type="text" name="username" class="form-control" required>

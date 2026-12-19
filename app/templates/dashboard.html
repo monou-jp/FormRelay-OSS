@@ -23,7 +23,7 @@
         </div>
     </div>
     <div class="col-md-3 mb-4">
-        <a href="/submissions?status=new" class="text-decoration-none">
+        <a href="{{ root }}/submissions?status=new" class="text-decoration-none">
         <div class="card bg-warning text-dark h-100">
             <div class="card-body">
                 <h6 class="card-title">Open (New / In Progress)</h6>
@@ -33,7 +33,7 @@
         </a>
     </div>
     <div class="col-md-3 mb-4">
-        <a href="/submissions?status=spam" class="text-decoration-none">
+        <a href="{{ root }}/submissions?status=spam" class="text-decoration-none">
         <div class="card bg-light text-secondary h-100">
             <div class="card-body">
                 <h6 class="card-title">Spam Blocked Today</h6>
@@ -118,13 +118,13 @@
                     <td>{{ sub.ip_address }}</td>
                     <td>
                         <div class="btn-group">
-                            <a href="/submissions/{{ sub.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                            <a href="{{ root }}/submissions/{{ sub.id }}" class="btn btn-sm btn-outline-primary">View</a>
                             {% if sub.status != 'spam' %}
                             <button type="submit" form="spam-form-{{ sub.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Mark as spam?')">Spam</button>
                             {% endif %}
                         </div>
                         {% if sub.status != 'spam' %}
-                        <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;">{{ csrf_input() }}</form>
+                        <form action="{{ root }}/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;">{{ csrf_input() }}</form>
                         {% endif %}
                     </td>
                 </tr>

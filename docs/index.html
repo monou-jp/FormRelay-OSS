@@ -225,9 +225,9 @@
                         <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-lg">1</div>
                         <div>
                             <h3 class="text-xl font-bold mb-2">サーバーの準備</h3>
-                            <p class="text-slate-600 mb-4">Python環境でリポジトリをクローンし、必要なライブラリをインストールします。</p>
+                            <p class="text-slate-600 mb-4">Python 3.7 以上の環境でリポジトリをクローンし、必要なライブラリをインストールします。</p>
                             <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-indigo-300">
-                                pip install bottle peewee jinja2 itsdangerous
+                                pip install -r requirements.txt
                             </div>
                         </div>
                     </div>
@@ -235,7 +235,7 @@
                         <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-lg">2</div>
                         <div>
                             <h3 class="text-xl font-bold mb-2">起動と設定</h3>
-                            <p class="text-slate-600 mb-4">`main.py` を実行して起動。管理画面にアクセスし、最初のフォームIDを作成します。</p>
+                            <p class="text-slate-600 mb-4"><code>main.py</code> を実行して起動。<code>data/initial_admin_password.txt</code> の初期パスワードでログインし、最初のフォームを作成します。共用サーバー（CGI）向けの手順は <a class="text-indigo-600 underline" href="https://github.com/monou-jp/FormRelay-OSS/blob/main/docs/deploy-shared-hosting.md">こちら</a>。</p>
                             <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-indigo-300">
                                 python main.py
                             </div>
@@ -272,7 +272,7 @@
                 Developed by <a href="https://monou.jp" class="text-indigo-600 hover:underline">門王(monou.jp)</a>. カスタマイズの依頼など受付中。
             </div>
             <div class="flex gap-8">
-                <a href="https://github.com/live/FormRelay-OSS" class="hover:text-indigo-600 transition font-medium">GitHub Repository</a>
+                <a href="https://github.com/monou-jp/FormRelay-OSS" class="hover:text-indigo-600 transition font-medium">GitHub Repository</a>
                 <a href="https://monou.jp" class="hover:text-indigo-600 transition font-medium">Contact</a>
             </div>
         </div>

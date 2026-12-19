@@ -1,0 +1,6 @@
+# テスト用（pip install -r requirements-dev.txt）
+-r requirements.txt
+pytest>=7.0
+WebTest>=3.0
+# ブラウザを使う E2E テスト（tests/test_selenium.py）を動かす場合だけ
+# selenium>=4.0

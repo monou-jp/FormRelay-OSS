@@ -1,0 +1,13 @@
+# FormRelay 用 .htaccess（deploy/cgi/index.cgi と同じフォルダに置く）
+DirectoryIndex index.cgi
+Options +ExecCGI -Indexes
+AddHandler cgi-script .cgi
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Authorization ヘッダーを CGI に渡す
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    # ファイルが無い URL はすべて index.cgi に渡す（/formrelay/login → index.cgi/login）
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]
+</IfModule>

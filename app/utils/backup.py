@@ -79,14 +79,55 @@ def purge_submission(submission):
     submission.delete_instance()
 
 
-def cleanup_old_submissions(days=90):
-    """days 日より古い送信データを、添付ファイル・履歴ごと削除する。削除件数を返す"""
+def cleanup_old_submissions(days=90, only_deleted=False, only_spam=False):
+    """
+    days 日より古い送信データを、添付ファイル・履歴ごと削除する。削除件数を返す。
+    only_deleted=True ならごみ箱に入れてから days 日経ったものだけ、
+    only_spam=True ならスパムとして受信してから days 日経ったものだけを対象にする。
+    """
     from ..models.schema import Submission
+    if not days or days <= 0:
+        return 0
     limit_date = datetime.datetime.now() - datetime.timedelta(days=days)
+    if only_deleted:
+        cond = (Submission.is_deleted == True) & (  # noqa: E712
+            (Submission.deleted_at < limit_date) | (Submission.deleted_at.is_null(True)
+                                                    & (Submission.created_at < limit_date)))
+    elif only_spam:
+        cond = (Submission.status == 'spam') & (Submission.created_at < limit_date)
+    else:
+        cond = Submission.created_at < limit_date
     count = 0
-    for sub in Submission.select().where(Submission.created_at < limit_date):
+    for sub in Submission.select().where(cond):
         purge_submission(sub)
         count += 1
     if count:
         logger.info("Cleaned up %d old submissions.", count)
     return count
+
+
+def run_maintenance(force=False):
+    """
+    1日1回の定期処理: 保存期間を過ぎたデータの削除と、古いレート制限記録の掃除。
+    CGI でも動くよう、リクエストのついでに呼ばれ、前回から24時間経っていなければ何もしない。
+    """
+    from ..models.schema import RateLimit, LoginThrottle
+    marker = os.path.join(config.DATA_DIR, '.last_maintenance')
+    if not force and os.path.exists(marker):
+        last = datetime.datetime.fromtimestamp(os.path.getmtime(marker))
+        if datetime.datetime.now() - last < datetime.timedelta(hours=24):
+            return None
+
+    result = {}
+    try:
+        result['trash'] = cleanup_old_submissions(config.TRASH_RETENTION_DAYS, only_deleted=True)
+        result['spam'] = cleanup_old_submissions(config.SPAM_RETENTION_DAYS, only_spam=True)
+        result['retention'] = cleanup_old_submissions(config.RETENTION_DAYS)
+        day_ago = datetime.datetime.now() - datetime.timedelta(days=1)
+        RateLimit.delete().where(RateLimit.last_request_at < day_ago).execute()
+        LoginThrottle.delete().where(LoginThrottle.last_failed_at < day_ago).execute()
+        with open(marker, 'w') as f:
+            f.write(datetime.datetime.now().isoformat())
+    except Exception as e:  # 定期処理の失敗で画面を止めない
+        logger.error("Maintenance failed: %s", e)
+    return result

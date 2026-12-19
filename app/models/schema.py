@@ -23,6 +23,10 @@ class FormConfig(BaseModel):
     cancel_url = CharField(null=True)
     require_japanese = BooleanField(default=False)
     validation_rules = TextField(null=True)  # JSON形式で保存
+    # 送信者への自動返信（初期値はオフ）
+    auto_reply_enabled = BooleanField(default=False)
+    auto_reply_subject = CharField(null=True)
+    auto_reply_body = TextField(null=True)
     is_active = BooleanField(default=True)
     created_at = DateTimeField(default=datetime.datetime.now)
 
@@ -34,6 +38,7 @@ class Submission(BaseModel):
     user_agent = TextField()
     is_spam = BooleanField(default=False)
     is_deleted = BooleanField(default=False)
+    deleted_at = DateTimeField(null=True)
     created_at = DateTimeField(default=datetime.datetime.now)
 
 class Attachment(BaseModel):

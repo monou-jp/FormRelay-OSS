@@ -79,6 +79,25 @@
                         </div>
                     </div>
 
+                    <hr>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="auto_reply_enabled" class="form-check-input" id="autoReply" {% if form and form.auto_reply_enabled %}checked{% endif %}>
+                        <label class="form-check-label" for="autoReply">Send auto-reply to the submitter</label>
+                        <div class="form-text">Sent to the address in the <code>email</code> field (plain text). Only <code>{form_name}</code> can be used,
+                            and submitted values are never included, so the form cannot be used to send spam to others. Spam submissions get no auto-reply.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Auto-reply Subject (Optional)</label>
+                        <input type="text" name="auto_reply_subject" class="form-control" value="{{ form.auto_reply_subject or '' }}" placeholder="【{form_name}】お問い合わせを受け付けました">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Auto-reply Body (Optional, plain text)</label>
+                        <textarea name="auto_reply_body" class="form-control" rows="5" placeholder="Leave blank for the default message.">{{ form.auto_reply_body or '' }}</textarea>
+                    </div>
+
+                    <hr>
+
                     <div class="mb-3 form-check">
                         <input type="checkbox" name="require_japanese" class="form-check-input" id="requireJapanese" {% if form and form.require_japanese %}checked{% endif %}>
                         <label class="form-check-label" for="requireJapanese">Require Japanese (Spam if no Japanese found)</label>

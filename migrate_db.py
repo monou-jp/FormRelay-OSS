@@ -9,7 +9,7 @@
 """
 import logging
 
-from peewee import BooleanField
+from peewee import BooleanField, CharField, DateTimeField, TextField
 from playhouse.migrate import SqliteMigrator, migrate
 
 from app.models.base import db
@@ -21,6 +21,10 @@ MIGRATIONS = [
     ('formconfig', 'require_japanese', BooleanField(default=False)),
     ('submission', 'is_deleted', BooleanField(default=False)),
     ('user', 'must_change_password', BooleanField(default=False)),
+    ('submission', 'deleted_at', DateTimeField(null=True)),
+    ('formconfig', 'auto_reply_enabled', BooleanField(default=False)),
+    ('formconfig', 'auto_reply_subject', CharField(null=True)),
+    ('formconfig', 'auto_reply_body', TextField(null=True)),
 ]
 
 

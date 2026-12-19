@@ -2,12 +2,24 @@
 {% block title %}Submissions{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">Submissions <small class="text-muted fs-6">({{ total_count }})</small></h1>
+    <h1 class="h2">{% if trash %}Trash{% else %}Submissions{% endif %} <small class="text-muted fs-6">({{ total_count }})</small></h1>
+    <div class="btn-toolbar gap-2">
+        {% if trash %}
+        <a href="/submissions" class="btn btn-sm btn-outline-secondary">Back to Submissions</a>
+        {% else %}
+        <a href="/submissions?trash=1" class="btn btn-sm btn-outline-secondary">Trash ({{ trash_count }})</a>
+        {% endif %}
+        <a href="/submissions/export.csv?{{ export_qs }}" class="btn btn-sm btn-outline-success">Export CSV</a>
+    </div>
 </div>
+{% if trash and retention_days %}
+<div class="alert alert-secondary small">Items in the trash are permanently deleted {{ retention_days }} days after they were moved here.</div>
+{% endif %}
 
 <div class="card mb-4">
     <div class="card-body">
         <form class="row g-3">
+            {% if trash %}<input type="hidden" name="trash" value="1">{% endif %}
             <div class="col-md-3">
                 <select name="form_id" class="form-select">
                     <option value="">All Forms</option>
@@ -58,12 +70,17 @@
                 <div class="input-group input-group-sm">
                     <select name="action" class="form-select" style="width: auto;">
                         <option value="">Bulk Actions...</option>
-                        <option value="delete">Delete (Soft)</option>
+                        {% if trash %}
+                        <option value="restore">Restore</option>
+                        {% if user.role == 'admin' %}<option value="purge">Delete Permanently</option>{% endif %}
+                        {% else %}
+                        <option value="delete">Move to Trash</option>
                         <option value="spam">Mark as Spam</option>
                         <option value="recheck_spam">Re-check Spam</option>
                         <option value="status:new">Set Status: New</option>
                         <option value="status:in_progress">Set Status: In Progress</option>
                         <option value="status:completed">Set Status: Completed</option>
+                        {% endif %}
                     </select>
                     <button class="btn btn-outline-secondary" type="submit" onclick="return confirm('Apply this action to selected items?')">Apply</button>
                 </div>

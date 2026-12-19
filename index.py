@@ -1,66 +1,27 @@
-#!/usr/local/bin/python3.7
-from bottle import Bottle, run, static_file
-import config
+#!/usr/bin/env python3
+"""
+CGI エントリーポイント（Xserver・ロリポップなどの共用サーバー向け）
+
+・1行目の python3 のパスはサーバーに合わせて書き換えてください。
+・パーミッションは 755（または 705）にしてください。
+・このファイルと同じフォルダに dev.flag を置くと、開発用サーバーとして起動します。
+
+注意: CGI では標準出力がそのまま応答になるため、print を使わないでください。
+"""
 import os
-import logging
-from app.models.base import db
-from app.models.schema import User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
-from app.routes.api import setup_api_routes
-from app.routes.admin import setup_admin_routes
-from app.utils.logger import setup_logging
-from app.utils.backup import backup_db
+import sys
 
-# ログのセットアップ
-setup_logging()
-logger = logging.getLogger(__name__)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-app = Bottle()
+from bottle import run  # noqa: E402
+from main import app, init_db  # noqa: E402
+from app.utils.backup import backup_db  # noqa: E402
+import config  # noqa: E402
 
-# データベースの初期化
-def init_db():
-    db.connect()
-    db.create_tables([User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit])
-    
-    # マイグレーションの実行
-    try:
-        from migrate_db import run_migrations
-        run_migrations()
-    except ImportError:
-        logger.warning("Migration script not found.")
-    except Exception as e:
-        logger.error(f"Migration failed: {e}")
+init_db()
+backup_db()  # 前回から BACKUP_INTERVAL_HOURS 経っているときだけ実行される
 
-    # 初期管理者の作成 (存在しない場合)
-    from app.utils.auth import hash_password
-    if User.select().count() == 0:
-        User.create(
-            username='admin',
-            password=hash_password('admin123'),
-            role='admin'
-        )
-        logger.info("Default admin created: admin / admin123")
-
-# 静的ファイルの配信
-@app.route('/static/<filename:path>')
-def send_static(filename):
-    return static_file(filename, root=os.path.join(config.BASE_DIR, 'app', 'static'))
-
-# 各ルートのセットアップ
-setup_api_routes(app)
-setup_admin_routes(app)
-
-# サーバー起動 (CGIサーバー指定があるが、開発時は通常のサーバーで)
-if __name__ == '__main__':
-    init_db()
-    
-    # アップロードディレクトリの作成
-    os.makedirs(config.UPLOAD_DIR, exist_ok=True)
-    
-    # バックアップの実行
-    # CGI実行時はリクエストごとに走るため、前回のバックアップから一定時間経過している場合のみ実行するように修正
-    backup_db()
-
-    if os.path.exists("./dev.flag"):
-        run(app, host='localhost', port=int(os.getenv('PORT', 8080)), debug=config.DEBUG, reloader=config.DEBUG)
-    else:
-        run(app, server="cgi")
+if os.path.exists(os.path.join(config.BASE_DIR, 'dev.flag')):
+    run(app, host='localhost', port=int(os.getenv('PORT', 8080)), debug=config.DEBUG, reloader=False)
+else:
+    run(app, server='cgi')

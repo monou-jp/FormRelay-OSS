@@ -4,9 +4,9 @@ import os
 from bottle import Bottle
 from webtest import TestApp
 from app.models.base import db
-from app.models.schema import User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
+from app.models.schema import ALL_MODELS, User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
 from app.routes.admin import setup_admin_routes
-from app.utils.auth import hash_password, generate_session_token
+from app.utils.auth import hash_password, generate_session_token, csrf_token_for
 import config
 
 class TestAdmin(unittest.TestCase):
@@ -14,7 +14,7 @@ class TestAdmin(unittest.TestCase):
         # テスト用DB (メモリ上)
         db.init(':memory:')
         db.connect()
-        db.create_tables([User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit])
+        db.create_tables(ALL_MODELS)
         
         # テスト用管理者の作成
         self.admin_user = User.create(
@@ -30,6 +30,7 @@ class TestAdmin(unittest.TestCase):
         
         # セッショントークンの生成
         self.token = generate_session_token(self.admin_user.id)
+        self.csrf = csrf_token_for(self.token)
         self.cookie_name = config.SESSION_NAME
 
     def test_login_page_access(self):
@@ -89,7 +90,7 @@ class TestAdmin(unittest.TestCase):
             'subject_template': 'Sub: {form_name}',
             'is_active': 'on'
         }
-        response = self.test_app.post('/forms/save', params=payload)
+        response = self.test_app.post('/forms/save', params=dict(payload, csrf_token=self.csrf))
         self.assertEqual(response.status_code, 302)
         
         # 保存されているか確認
@@ -99,7 +100,7 @@ class TestAdmin(unittest.TestCase):
         self.test_app.set_cookie(self.cookie_name, self.token)
         f = FormConfig.create(form_id='to-delete', name='Delete Me', notify_email='a@b.com')
         
-        response = self.test_app.post(f'/forms/{f.id}/delete')
+        response = self.test_app.post(f'/forms/{f.id}/delete', params={'csrf_token': self.csrf})
         self.assertEqual(response.status_code, 302)
         
         self.assertFalse(FormConfig.select().where(FormConfig.form_id == 'to-delete').exists())
@@ -120,15 +121,15 @@ class TestAdmin(unittest.TestCase):
         sub = Submission.create(form=f, data='{}', ip_address='1.1.1.1', user_agent='test-ua')
         
         payload = {
-            'status': 'processed',
+            'status': 'completed',
             'comment': 'All good'
         }
-        response = self.test_app.post(f'/submissions/{sub.id}/status', params=payload)
+        response = self.test_app.post(f'/submissions/{sub.id}/status', params=dict(payload, csrf_token=self.csrf))
         self.assertEqual(response.status_code, 302)
         
         # ステータスが更新されているか
         updated_sub = Submission.get_by_id(sub.id)
-        self.assertEqual(updated_sub.status, 'processed')
+        self.assertEqual(updated_sub.status, 'completed')
         # 履歴が作成されているか
         self.assertTrue(StatusHistory.select().where(StatusHistory.submission == updated_sub).exists())
 
@@ -144,9 +145,9 @@ class TestAdmin(unittest.TestCase):
         payload = {
             'username': 'newuser',
             'password': 'password123',
-            'role': 'editor'
+            'role': 'user'
         }
-        response = self.test_app.post('/users/add', params=payload)
+        response = self.test_app.post('/users/add', params=dict(payload, csrf_token=self.csrf))
         self.assertEqual(response.status_code, 302)
         
         self.assertTrue(User.select().where(User.username == 'newuser').exists())

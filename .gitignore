@@ -210,3 +210,8 @@ __marimo__/
 *db
 *log
 *.bak
+# FormRelay runtime files (never commit)
+data/
+uploads/
+config_local.py
+dev.flag

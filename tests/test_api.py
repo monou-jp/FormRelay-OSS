@@ -8,7 +8,7 @@ import logging
 from bottle import Bottle
 from webtest import TestApp
 from app.models.base import db
-from app.models.schema import User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
+from app.models.schema import ALL_MODELS, User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit
 from app.routes.api import setup_api_routes
 from app.utils.auth import hash_password
 import config
@@ -26,7 +26,7 @@ class TestAPI(unittest.TestCase):
         # テスト用DB (メモリ上)
         db.init(':memory:')
         db.connect()
-        db.create_tables([User, FormConfig, Submission, Attachment, MailLog, StatusHistory, RateLimit])
+        db.create_tables(ALL_MODELS)
         
         # テスト用データの作成
         self.form_cfg = FormConfig.create(
@@ -117,7 +117,8 @@ class TestAPI(unittest.TestCase):
             with open(log_file, 'r', encoding='utf-8') as f:
                 logs = f.read()
                 self.assertIn('non-existent', logs)
-                self.assertIn('Ghost', logs)
+                # 個人情報になりうる入力値はログに残さない（項目名だけ）
+                self.assertNotIn('Ghost', logs)
 
 if __name__ == '__main__':
     unittest.main()

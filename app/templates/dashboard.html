@@ -22,6 +22,26 @@
             </div>
         </div>
     </div>
+    <div class="col-md-3 mb-4">
+        <a href="/submissions?status=new" class="text-decoration-none">
+        <div class="card bg-warning text-dark h-100">
+            <div class="card-body">
+                <h6 class="card-title">Open (New / In Progress)</h6>
+                <h2 class="display-4">{{ open_count }}</h2>
+            </div>
+        </div>
+        </a>
+    </div>
+    <div class="col-md-3 mb-4">
+        <a href="/submissions?status=spam" class="text-decoration-none">
+        <div class="card bg-light text-secondary h-100">
+            <div class="card-body">
+                <h6 class="card-title">Spam Blocked Today</h6>
+                <h2 class="display-4">{{ spam_today }}</h2>
+            </div>
+        </div>
+        </a>
+    </div>
 </div>
 
 <div class="row">
@@ -91,7 +111,7 @@
                         {% endif %}
                     </td>
                     <td>
-                        <span class="badge {% if sub.status == 'new' %}bg-primary{% elif sub.status == 'in_progress' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                        <span class="badge {% if sub.status == 'new' %}bg-primary{% elif sub.status == 'in_progress' %}bg-warning text-dark{% elif sub.status == 'spam' %}bg-danger{% else %}bg-success{% endif %}">
                             {{ sub.status }}
                         </span>
                     </td>
@@ -104,7 +124,7 @@
                             {% endif %}
                         </div>
                         {% if sub.status != 'spam' %}
-                        <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;"></form>
+                        <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;">{{ csrf_input() }}</form>
                         {% endif %}
                     </td>
                 </tr>
@@ -118,7 +138,7 @@
 {% block scripts %}
 <script>
     const ctx = document.getElementById('submissionChart').getContext('2d');
-    const data = JSON.parse('{{ chart_data | tojson }}');
+    const data = {{ chart_data | tojson }};
     const labels = data.map(d => d.date);
     const counts = data.map(d => d.count);
 

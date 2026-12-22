@@ -49,7 +49,7 @@ Python と SQLite だけで動くので、共用レンタルサーバー（CGI�
 
 ## クイックスタート
 
-Python 3.10 以上が必要です。
+Python 3.7 以上が必要です（3.10 以上を推奨）。
 
 ```bash
 git clone https://github.com/monou-jp/FormRelay-OSS.git
@@ -150,7 +150,7 @@ Selenium の E2E テストは selenium と Chrome がある場合だけ実行さ
 
 ## 技術スタック
 
-Python 3.10+ / [Bottle](https://bottlepy.org/) / [Peewee](https://docs.peewee-orm.com/) + SQLite / [Jinja2](https://jinja.palletsprojects.com/) / [itsdangerous](https://itsdangerous.palletsprojects.com/) / 管理画面は素の CSS・JavaScript（フレームワーク・CDN なし）。アイコンは [Feather Icons](https://feathericons.com/)（MIT）をもとにしています
+Python 3.7+ / [Bottle](https://bottlepy.org/) / [Peewee](https://docs.peewee-orm.com/) + SQLite / [Jinja2](https://jinja.palletsprojects.com/) / [itsdangerous](https://itsdangerous.palletsprojects.com/) / 管理画面は素の CSS・JavaScript（フレームワーク・CDN なし）。アイコンは [Feather Icons](https://feathericons.com/)（MIT）をもとにしています
 
 ## ライセンス
 

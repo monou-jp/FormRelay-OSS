@@ -1,5 +1,5 @@
 # FormRelay の実行に必要なライブラリ
-bottle>=0.12.25,<0.14
+bottle>=0.13.5,<0.14
 peewee>=3.17,<5
 Jinja2>=3.1,<4
 itsdangerous>=2.1,<3

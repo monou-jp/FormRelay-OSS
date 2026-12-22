@@ -1,6 +1,6 @@
 # FormRelay を試す・動かすための Docker イメージ
 #   docker compose up --build    （docker-compose.yml を参照）
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

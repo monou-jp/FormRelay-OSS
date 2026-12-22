@@ -28,6 +28,19 @@ jobs:
         # Selenium（E2E）テストは selenium 未インストールのため自動でスキップされる
         run: python -m pytest
 
+  test-py37:
+    # 共用レンタルサーバーには Python 3.7 しか無いことがあるため、3.7 でも確認する
+    runs-on: ubuntu-latest
+    container: python:3.7-slim
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt pytest WebTest
+          pip freeze
+      - name: Run tests
+        run: python -m pytest
+
   docker:
     # Docker イメージがビルドでき、起動して /healthz に応答するかを確認する
     runs-on: ubuntu-latest

@@ -1,0 +1,57 @@
+name: 不具合の報告 / Bug report
+description: FormRelay の不具合を報告する（セキュリティの問題はここに書かず SECURITY.md の方法で連絡してください）
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます。**脆弱性（セキュリティの問題）は公開の Issue に書かず**、[SECURITY.md](https://github.com/monou-jp/FormRelay-OSS/blob/main/SECURITY.md) の方法で連絡してください。
+        パスワードやメールアドレスなどの個人情報は伏せてください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きましたか
+      description: 起きたことと、本来どうなるべきか
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. 管理画面の「フォーム」で…
+        2. …を送信する
+        3. …と表示される
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FormRelay のバージョン
+      description: 管理画面の HTML の `app.css?v=` の値、または `python manage.py --version`
+      placeholder: "0.8.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: 動かしている環境
+      options:
+        - 共用レンタルサーバー（CGI）
+        - VPS（gunicorn など）
+        - Docker
+        - 手元の PC（python main.py）
+        - その他
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python のバージョン
+      placeholder: "3.12"
+  - type: textarea
+    id: log
+    attributes:
+      label: ログ
+      description: "`data/app.log` の該当部分（個人情報は伏せてください）"
+      render: text

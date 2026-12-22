@@ -31,7 +31,7 @@
                             {% if u.id == user.id %}
                             {{ ROLE_LABELS.get(u.role, u.role) }}
                             {% else %}
-                            <form action="/users/{{ u.id }}/role" method="POST" class="inline">{{ csrf_input() }}
+                            <form action="{{ root }}/users/{{ u.id }}/role" method="POST" class="inline">{{ csrf_input() }}
                                 <label for="role-{{ u.id }}" class="visually-hidden">{{ u.username }} の権限</label>
                                 <select class="select select-sm" id="role-{{ u.id }}" name="role" data-autosubmit>
                                     <option value="user" {% if u.role == 'user' %}selected{% endif %}>一般</option>
@@ -47,7 +47,7 @@
                                 <details class="popover">
                                     <summary class="btn btn-sm">{{ icon('key', 15) }} パスワード</summary>
                                     <div class="popover-body">
-                                        <form action="/users/{{ u.id }}/reset_password" method="POST">{{ csrf_input() }}
+                                        <form action="{{ root }}/users/{{ u.id }}/reset_password" method="POST">{{ csrf_input() }}
                                             <div class="field">
                                                 <label for="pw-{{ u.id }}">新しいパスワード</label>
                                                 <input class="input" type="password" id="pw-{{ u.id }}" name="new_password" required minlength="8" autocomplete="new-password">
@@ -58,7 +58,7 @@
                                     </div>
                                 </details>
                                 {% if u.id != user.id %}
-                                <form action="/users/{{ u.id }}/toggle" method="POST" class="inline">{{ csrf_input() }}
+                                <form action="{{ root }}/users/{{ u.id }}/toggle" method="POST" class="inline">{{ csrf_input() }}
                                     {% if u.is_active %}
                                     <button type="submit" class="btn btn-sm btn-ghost" data-confirm="{{ u.username }} を無効にします。ログインできなくなります。よろしいですか？">無効にする</button>
                                     {% else %}
@@ -77,7 +77,7 @@
 
     <section class="card">
         <div class="card-header"><h2>{{ icon('plus') }} ユーザーを追加</h2></div>
-        <form action="/users/add" method="POST" class="card-body">{{ csrf_input() }}
+        <form action="{{ root }}/users/add" method="POST" class="card-body">{{ csrf_input() }}
             <div class="field">
                 <label for="new-username">ユーザー名<span class="req">*</span></label>
                 <input class="input" type="text" id="new-username" name="username" required autocomplete="off" autocapitalize="none">

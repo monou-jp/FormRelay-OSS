@@ -8,10 +8,9 @@ FormRelay は次の 3 通りで設置できます。
 
 どの方法でも、設置後に [公開前のチェックリスト](#公開前のチェックリスト) を確認してください。
 
-> **重要: FormRelay はドメインのルートに設置してください。**
-> 管理画面のリンクやリダイレクトは `/login`・`/submissions` のような絶対パスなので、
-> `https://example.com/forms/` のようなサブフォルダでは正しく動きません。
-> `https://forms.example.com/` のように **サブドメインを用意する** のがおすすめです。
+> **設置場所について:** `https://forms.example.com/` のようなサブドメインのほか、
+> `https://example.com/forms/` のようなサブフォルダにも設置できます（[サブフォルダに設置する場合](#サブフォルダに設置する場合)）。
+> Cookie を既存のサイトと分けられるので、サブドメインのほうがおすすめです。
 
 ---
 
@@ -51,6 +50,9 @@ chmod 755 index.py
 > `.htaccess` の `Options -Indexes` や `AddHandler` が許可されていないサーバーでは 500 エラーになります。
 > その場合は該当行を削除してください。
 
+> 拡張子が `.cgi` のファイルしか CGI として動かせないサーバーでは、`cp index.py index.cgi && chmod 755 index.cgi` とし、
+> `.htaccess` の `index.py` を 3 か所とも `index.cgi` に書き換えてください。
+
 ### 4. データの置き場所を公開フォルダの外にする（推奨）
 
 DB や添付ファイルは個人情報を含むため、Web から見えない場所に置きます。
@@ -80,6 +82,14 @@ python3 manage.py test-mail you@example.com
 ```
 
 ブラウザで `https://forms.example.com/` を開き、ログインできれば完了です。
+
+### サブフォルダに設置する場合
+
+`~/example.com/public_html/forms/` に置いて `https://example.com/forms/` で使う場合も、手順は同じです。
+
+- `config_local.py` の `BASE_URL` はサブフォルダまで含めて `https://example.com/forms` にします（通知メールのリンクと埋め込みコードに使われます）。
+- 管理画面のリンクは、設置場所を自動で判定して `/forms/...` になります。うまくいかない場合は `URL_PREFIX = '/forms'` を指定してください。
+- gunicorn などをリバースプロキシのサブパスで動かす場合も、`URL_PREFIX` を指定してください。
 
 ### CGI での注意
 
@@ -175,9 +185,21 @@ docker exec -it formrelay python manage.py create-user admin --role admin
 
 ## 運用
 
+### データの保存期間（自動削除）
+
+次のデータは、1 日 1 回自動で完全に削除されます（添付ファイル・履歴を含む）。cron は不要で、リクエストのついでに実行されます。
+
+| 設定 | 既定値 | 対象 |
+| --- | --- | --- |
+| `TRASH_RETENTION_DAYS` | `30` | ゴミ箱に入れてから 30 日たった送信 |
+| `SPAM_RETENTION_DAYS` | `90` | 受信から 90 日たったスパム |
+| `RETENTION_DAYS` | `0`（無期限） | 受信から指定日数たったすべての送信 |
+
+`0` にするとその自動削除は行いません。すぐに実行したい場合は `python manage.py retention` を実行します。
+
 ### 定期メンテナンス（cron）
 
-削除済み・スパム・古いデータを定期的に完全削除する例です（削除前に自動でバックアップを取ります）。
+自動削除とは別に、条件を指定してまとめて完全削除する例です（削除前に自動でバックアップを取ります）。
 
 ```cron
 # 毎日 4:00 に、削除済み・スパム・1年以上前の送信を完全削除
@@ -226,6 +248,7 @@ sudo systemctl restart formrelay
 | `python manage.py migrate` | DB のマイグレーション |
 | `python manage.py cleanup-spam [--all]` | 既存データのスパム再判定 |
 | `python manage.py purge [--deleted] [--spam] [--older-than DAYS] [--dry-run] [--yes]` | 完全削除 |
+| `python manage.py retention` | 保存期間を過ぎたデータを今すぐ削除 |
 | `python manage.py seed-demo` | デモデータ投入（本番では使わない） |
 
 パスワードをスクリプトから渡す場合は `--password-stdin` を付けて標準入力から渡せます。

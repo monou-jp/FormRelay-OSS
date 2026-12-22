@@ -9,7 +9,7 @@
 """
 import logging
 
-from peewee import BooleanField, CharField, TextField
+from peewee import BooleanField, CharField, DateTimeField, TextField
 from playhouse.migrate import SqliteMigrator, migrate
 
 from .models.base import db
@@ -25,6 +25,7 @@ MIGRATIONS = [
     ('formconfig', 'autoreply_email_field', CharField(default='email')),
     ('formconfig', 'autoreply_subject', CharField(default='')),
     ('formconfig', 'autoreply_body', TextField(null=True)),
+    ('submission', 'deleted_at', DateTimeField(null=True)),
 ]
 
 

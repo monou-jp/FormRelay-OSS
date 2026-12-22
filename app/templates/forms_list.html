@@ -7,7 +7,7 @@
         <p class="sub">送信を受け付けるフォームごとに、通知先やスパム対策を設定します。</p>
     </div>
     <div class="page-actions">
-        <a href="/forms/new" class="btn btn-primary">{{ icon('plus') }} フォームを作成</a>
+        <a href="{{ root }}/forms/new" class="btn btn-primary">{{ icon('plus') }} フォームを作成</a>
     </div>
 </div>
 
@@ -17,14 +17,14 @@
     <article class="card form-card">
         <div class="card-body">
             <div class="flex between">
-                <h3><a href="/forms/{{ f.id }}/edit" class="sub-title">{{ f.name }}</a></h3>
+                <h3><a href="{{ root }}/forms/{{ f.id }}/edit" class="sub-title">{{ f.name }}</a></h3>
                 {% if f.is_active %}<span class="badge badge-on">受付中</span>{% else %}<span class="badge badge-off">停止中</span>{% endif %}
             </div>
             <div class="sub-meta"><code>{{ f.form_id }}</code></div>
 
             <div class="counts">
-                <a href="/submissions?form_id={{ f.form_id | urlencode }}&status=new"><strong>{{ f.new_count }}</strong><span>未対応</span></a>
-                <a href="/submissions?form_id={{ f.form_id | urlencode }}"><strong>{{ f.total_count }}</strong><span>受信</span></a>
+                <a href="{{ root }}/submissions?form_id={{ f.form_id | urlencode }}&status=new"><strong>{{ f.new_count }}</strong><span>未対応</span></a>
+                <a href="{{ root }}/submissions?form_id={{ f.form_id | urlencode }}"><strong>{{ f.total_count }}</strong><span>受信</span></a>
             </div>
 
             <dl class="meta">
@@ -40,8 +40,8 @@
             </div>
         </div>
         <div class="card-footer flex between">
-            <a href="/forms/{{ f.id }}/edit" class="btn btn-sm">{{ icon('settings', 15) }} 設定</a>
-            <form action="/forms/{{ f.id }}/toggle" method="POST" class="inline">{{ csrf_input() }}
+            <a href="{{ root }}/forms/{{ f.id }}/edit" class="btn btn-sm">{{ icon('settings', 15) }} 設定</a>
+            <form action="{{ root }}/forms/{{ f.id }}/toggle" method="POST" class="inline">{{ csrf_input() }}
                 {% if f.is_active %}
                 <button type="submit" class="btn btn-sm btn-ghost" data-confirm="「{{ f.name }}」の受付を停止します。停止中の送信はエラーになります。よろしいですか？">{{ icon('power', 15) }} 受付を停止</button>
                 {% else %}
@@ -58,7 +58,7 @@
         {{ icon('file-text', 32) }}
         <h3>フォームがまだありません</h3>
         <p>フォームを作成すると、Web サイトに貼り付ける送信先 URL と埋め込みコードが発行されます。</p>
-        <a href="/forms/new" class="btn btn-primary">{{ icon('plus') }} 最初のフォームを作成</a>
+        <a href="{{ root }}/forms/new" class="btn btn-primary">{{ icon('plus') }} 最初のフォームを作成</a>
     </div>
 </div>
 {% endif %}

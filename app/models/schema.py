@@ -39,6 +39,7 @@ class Submission(BaseModel):
     user_agent = TextField()
     is_spam = BooleanField(default=False)
     is_deleted = BooleanField(default=False)
+    deleted_at = DateTimeField(null=True)  # ゴミ箱に入れた日時（自動削除に使う）
     created_at = DateTimeField(default=datetime.datetime.now)
 
 class Attachment(BaseModel):

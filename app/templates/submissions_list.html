@@ -8,7 +8,7 @@
         <p class="sub">{% if current_form %}{{ current_form.name }} の受信{% else %}すべてのフォームの受信{% endif %}</p>
     </div>
     <div class="page-actions">
-        <a href="/submissions/export.csv?{{ qs(page=None) }}" class="btn">{{ icon('download') }} CSV 出力</a>
+        <a href="{{ root }}/submissions/export.csv?{{ qs(page=None) }}" class="btn">{{ icon('download') }} CSV 出力</a>
     </div>
 </div>
 
@@ -21,7 +21,7 @@
         {% endfor %}
     </nav>
 
-    <form class="toolbar" method="GET" action="/submissions" role="search">
+    <form class="toolbar" method="GET" action="{{ root }}/submissions" role="search">
         <input type="hidden" name="status" value="{{ current_status }}">
         <div class="search">
             {{ icon('search', 16) }}
@@ -42,12 +42,12 @@
             {% endfor %}
         </select>
         <button type="submit" class="btn">検索</button>
-        {% if q or current_form_id %}<a href="/submissions?status={{ current_status | urlencode }}" class="btn btn-ghost">条件をクリア</a>{% endif %}
+        {% if q or current_form_id %}<a href="{{ root }}/submissions?status={{ current_status | urlencode }}" class="btn btn-ghost">条件をクリア</a>{% endif %}
     </form>
 
-    <form id="bulk-form" action="/submissions/bulk-update" method="POST" class="bulkbar" data-bulk="bulk-form">
+    <form id="bulk-form" action="{{ root }}/submissions/bulk-update" method="POST" class="bulkbar" data-bulk="bulk-form">
         {{ csrf_input() }}
-        <input type="hidden" name="return_to" value="{{ request.fullpath }}?{{ request.query_string }}">
+        <input type="hidden" name="return_to" value="{{ request.path }}?{{ request.query_string }}">
         <span class="count" data-count>選択した送信を</span>
         {% if current_status == 'trash' %}
             <button type="submit" name="action" value="restore" class="btn btn-sm">{{ icon('restore', 15) }} 元に戻す</button>
@@ -88,7 +88,7 @@
                 <tr class="sub-row{% if sub.status == 'new' %} is-new{% endif %}">
                     <td class="w-check"><input type="checkbox" name="submission_ids" value="{{ sub.id }}" form="bulk-form" aria-label="#{{ sub.id }} を選択"></td>
                     <td>
-                        <a class="sub-title" href="/submissions/{{ sub.id }}">{% if sub.status == 'new' %}<span class="unread-dot" title="未対応"></span>{% endif %}{{ s.title }}</a>
+                        <a class="sub-title" href="{{ root }}/submissions/{{ sub.id }}">{% if sub.status == 'new' %}<span class="unread-dot" title="未対応"></span>{% endif %}{{ s.title }}</a>
                         {% if s.email and s.email != s.title %}<span class="faint small">&lt;{{ s.email }}&gt;</span>{% endif %}
                         {% if s.message %}<div class="sub-preview">{{ s.message }}</div>{% endif %}
                         <div class="sub-meta">
@@ -128,6 +128,6 @@
     {% endif %}
 </div>
 {% if current_status == 'trash' %}
-<p class="faint small mt-1">ゴミ箱の送信は一覧・集計に含まれません。完全に削除するまで添付ファイルも残ります。</p>
+<p class="faint small mt-1">ゴミ箱の送信は一覧・集計に含まれません。{% if trash_days %}ゴミ箱に入れてから {{ trash_days }} 日たつと、添付ファイルごと自動で完全に削除されます。{% else %}完全に削除するまで添付ファイルも残ります。{% endif %}</p>
 {% endif %}
 {% endblock %}

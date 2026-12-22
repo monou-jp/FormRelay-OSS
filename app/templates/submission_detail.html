@@ -4,8 +4,8 @@
 {% block content %}
 {% set s = data | summarize %}
 <div class="breadcrumb">
-    <a href="/submissions">受信一覧</a> {{ icon('chevron-right', 12) }}
-    <a href="/submissions?form_id={{ sub.form.form_id | urlencode }}">{{ sub.form.name }}</a> {{ icon('chevron-right', 12) }}
+    <a href="{{ root }}/submissions">受信一覧</a> {{ icon('chevron-right', 12) }}
+    <a href="{{ root }}/submissions?form_id={{ sub.form.form_id | urlencode }}">{{ sub.form.name }}</a> {{ icon('chevron-right', 12) }}
     <span>#{{ sub.id }}</span>
 </div>
 <div class="page-header">
@@ -17,9 +17,9 @@
         {% if reply_to %}
         <a href="mailto:{{ reply_to }}" class="btn btn-primary">{{ icon('reply') }} 返信する</a>
         {% endif %}
-        <a href="{{ '/submissions/%d' % newer_id if newer_id else '#' }}" class="btn btn-icon{% if not newer_id %} disabled{% endif %}"
+        <a href="{{ root ~ '/submissions/%d' % newer_id if newer_id else '#' }}" class="btn btn-icon{% if not newer_id %} disabled{% endif %}"
            {% if not newer_id %}aria-disabled="true" tabindex="-1"{% endif %} title="新しい受信へ">{{ icon('chevron-left', 18, '新しい受信へ') }}</a>
-        <a href="{{ '/submissions/%d' % older_id if older_id else '#' }}" class="btn btn-icon{% if not older_id %} disabled{% endif %}"
+        <a href="{{ root ~ '/submissions/%d' % older_id if older_id else '#' }}" class="btn btn-icon{% if not older_id %} disabled{% endif %}"
            {% if not older_id %}aria-disabled="true" tabindex="-1"{% endif %} title="古い受信へ">{{ icon('chevron-right', 18, '古い受信へ') }}</a>
     </div>
 </div>
@@ -28,7 +28,7 @@
 <div class="alert alert-warning" role="status">
     {{ icon('trash') }}
     <span class="grow">この送信はゴミ箱にあります。</span>
-    <form action="/submissions/{{ sub.id }}/restore" method="POST" class="inline">{{ csrf_input() }}
+    <form action="{{ root }}/submissions/{{ sub.id }}/restore" method="POST" class="inline">{{ csrf_input() }}
         <button type="submit" class="btn btn-sm">{{ icon('restore', 15) }} 元に戻す</button>
     </form>
 </div>
@@ -63,7 +63,7 @@
                             <div class="file-size">{{ att.size | filesize }}</div>
                         </div>
                     </div>
-                    <a href="/uploads/{{ att.filename }}" class="btn btn-sm">{{ icon('download', 15) }} ダウンロード</a>
+                    <a href="{{ root }}/uploads/{{ att.filename }}" class="btn btn-sm">{{ icon('download', 15) }} ダウンロード</a>
                 </li>
                 {% endfor %}
             </ul>
@@ -73,7 +73,7 @@
         <section class="card">
             <div class="card-header">
                 <h2>{{ icon('mail') }} メールの送信記録</h2>
-                <form action="/submissions/{{ sub.id }}/resend" method="POST" class="inline"
+                <form action="{{ root }}/submissions/{{ sub.id }}/resend" method="POST" class="inline"
                       data-confirm="通知メールを {{ sub.form.notify_email }} に再送します。よろしいですか？">{{ csrf_input() }}
                     <button type="submit" class="btn btn-sm">{{ icon('send', 15) }} 通知を再送</button>
                 </form>
@@ -102,7 +102,7 @@
     <div class="stack">
         <section class="card">
             <div class="card-header"><h2>対応状況</h2></div>
-            <form action="/submissions/{{ sub.id }}/status" method="POST" class="card-body">{{ csrf_input() }}
+            <form action="{{ root }}/submissions/{{ sub.id }}/status" method="POST" class="card-body">{{ csrf_input() }}
                 <fieldset class="segmented mb-2" aria-label="ステータス">
                     {% for st in statuses %}
                     <input type="radio" name="status" id="st-{{ st }}" value="{{ st }}" {% if sub.status == st %}checked{% endif %}>
@@ -160,12 +160,12 @@
         {% if not sub.is_deleted %}
         <div class="flex">
             {% if sub.status != 'spam' %}
-            <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" class="inline">{{ csrf_input() }}
+            <form action="{{ root }}/submissions/{{ sub.id }}/mark-spam" method="POST" class="inline">{{ csrf_input() }}
                 <input type="hidden" name="return_to" value="/submissions/{{ sub.id }}">
                 <button type="submit" class="btn btn-sm">{{ icon('slash', 15) }} スパムにする</button>
             </form>
             {% endif %}
-            <form action="/submissions/{{ sub.id }}/delete" method="POST" class="inline">{{ csrf_input() }}
+            <form action="{{ root }}/submissions/{{ sub.id }}/delete" method="POST" class="inline">{{ csrf_input() }}
                 <button type="submit" class="btn btn-sm btn-danger">{{ icon('trash', 15) }} ゴミ箱へ</button>
             </form>
         </div>

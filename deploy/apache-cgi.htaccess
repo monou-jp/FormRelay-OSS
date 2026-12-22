@@ -1,8 +1,9 @@
 # FormRelay を Apache の CGI で動かすときの .htaccess の例
 # （Xserver・ロリポップ・さくらのレンタルサーバなどの共用サーバー向け）
 #
-# 使い方: FormRelay を置いたフォルダ（サブドメインのドキュメントルート）に
+# 使い方: FormRelay を置いたフォルダ（サブドメインのドキュメントルート、または /forms/ などのサブフォルダ）に
 #         ".htaccess" という名前でコピーしてください。
+#         拡張子が .cgi しか動かないサーバーでは index.py を index.cgi にコピーし、下の index.py を index.cgi に変えてください。
 #         docs/deployment.md の「共用サーバー（CGI）」も参照してください。
 
 DirectoryIndex index.py

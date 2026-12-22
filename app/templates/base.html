@@ -5,24 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}{% endblock %} - FormRelay</title>
-    <link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
-    <link rel="icon" href="/static/favicon.svg?v={{ version }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ root }}/static/css/app.css?v={{ version }}">
+    <link rel="icon" href="{{ root }}/static/favicon.svg?v={{ version }}" type="image/svg+xml">
 </head>
 <body>
 {% set path = request.path %}
 <div class="layout">
     <aside class="sidebar" id="sidebar" aria-label="メインメニュー">
-        <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormRelay</a>
+        <a href="{{ root }}/" class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormRelay</a>
         <nav class="nav">
-            <a href="/" {% if path == '/' %}aria-current="page"{% endif %}>{{ icon('home') }} ダッシュボード</a>
-            <a href="/submissions" {% if path.startswith('/submissions') %}aria-current="page"{% endif %}>
+            <a href="{{ root }}/" {% if path == '/' %}aria-current="page"{% endif %}>{{ icon('home') }} ダッシュボード</a>
+            <a href="{{ root }}/submissions" {% if path.startswith('/submissions') %}aria-current="page"{% endif %}>
                 {{ icon('inbox') }} 受信一覧
                 {% if nav_counts and nav_counts.new %}<span class="count" title="未対応 {{ nav_counts.new }} 件">{{ nav_counts.new }}</span>{% endif %}
             </a>
             {% if user.role == 'admin' %}
             <div class="nav-label">設定</div>
-            <a href="/forms" {% if path.startswith('/forms') %}aria-current="page"{% endif %}>{{ icon('file-text') }} フォーム</a>
-            <a href="/users" {% if path.startswith('/users') %}aria-current="page"{% endif %}>{{ icon('users') }} ユーザー</a>
+            <a href="{{ root }}/forms" {% if path.startswith('/forms') %}aria-current="page"{% endif %}>{{ icon('file-text') }} フォーム</a>
+            <a href="{{ root }}/users" {% if path.startswith('/users') %}aria-current="page"{% endif %}>{{ icon('users') }} ユーザー</a>
             {% endif %}
         </nav>
         <div class="sidebar-footer">
@@ -34,8 +34,8 @@
                 </div>
             </div>
             <nav class="nav">
-                <a href="/change_password" {% if path == '/change_password' %}aria-current="page"{% endif %}>{{ icon('key') }} パスワード変更</a>
-                <form action="/logout" method="POST" class="inline">{{ csrf_input() }}
+                <a href="{{ root }}/change_password" {% if path == '/change_password' %}aria-current="page"{% endif %}>{{ icon('key') }} パスワード変更</a>
+                <form action="{{ root }}/logout" method="POST" class="inline">{{ csrf_input() }}
                     <button type="submit">{{ icon('log-out') }} ログアウト</button>
                 </form>
             </nav>
@@ -48,7 +48,7 @@
             <button type="button" class="btn btn-ghost btn-icon" data-nav-toggle aria-controls="sidebar" aria-expanded="false">
                 {{ icon('menu', 20, 'メニュー') }}
             </button>
-            <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormRelay</a>
+            <a href="{{ root }}/" class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormRelay</a>
         </header>
         <main class="content">
             {% block content %}{% endblock %}
@@ -63,6 +63,6 @@
     <button type="button" class="close" data-dismiss aria-label="閉じる">{{ icon('x', 16) }}</button>
 </div>
 {% endif %}
-<script src="/static/js/app.js?v={{ version }}"></script>
+<script src="{{ root }}/static/js/app.js?v={{ version }}"></script>
 </body>
 </html>

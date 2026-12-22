@@ -27,3 +27,29 @@ jobs:
       - name: Run tests
         # Selenium（E2E）テストは selenium 未インストールのため自動でスキップされる
         run: python -m pytest
+
+  docker:
+    # Docker イメージがビルドでき、起動して /healthz に応答するかを確認する
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t formrelay:ci .
+      - name: Start container
+        run: |
+          docker run -d --name formrelay -p 8080:8080             -e FORMRELAY_INITIAL_ADMIN_PASSWORD=ci-test-password             formrelay:ci
+      - name: Wait for /healthz
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/healthz; then echo; exit 0; fi
+            sleep 1
+          done
+          docker logs formrelay
+          exit 1
+      - name: Check login page and static files
+        run: |
+          curl -fsS http://127.0.0.1:8080/login | grep -q 'FormRelay'
+          curl -fsS -o /dev/null http://127.0.0.1:8080/static/css/app.css
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs formrelay || true

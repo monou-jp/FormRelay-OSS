@@ -10,14 +10,14 @@ import os
 import re
 import urllib.parse
 
-from bottle import request, response, redirect, static_file
+from bottle import request, response, static_file
 from peewee import fn, IntegrityError
 
 import config
 from ..models.base import db
 from ..models.schema import User, FormConfig, Submission, Attachment, MailLog, StatusHistory, VALID_STATUSES
 from .admin_base import (render_template, login_required, admin_required, set_security_headers, flash,
-                         EMAIL_KEYS, STATUS_LABELS)
+                         redirect_to, EMAIL_KEYS, STATUS_LABELS)
 from ..utils.auth import (generate_session_token, check_password, hash_password, needs_rehash,
                           WEAK_PASSWORDS)
 from ..utils.email import send_email
@@ -57,7 +57,7 @@ def _redirect_with(path, success=None, error=None):
         flash(error, 'error')
     elif success:
         flash(success, 'success')
-    return redirect(path)
+    return redirect_to(path)
 
 
 def _return_to(default):
@@ -300,8 +300,8 @@ def setup_admin_routes(app):
         _set_session_cookie(user)
         logger.info("User logged in: %r", strip_newlines(username, 64))
         if user.must_change_password:
-            return redirect('/change_password')
-        return redirect('/')
+            return redirect_to('/change_password')
+        return redirect_to('/')
 
     @app.post('/logout')
     @login_required
@@ -309,12 +309,12 @@ def setup_admin_routes(app):
         # POST + CSRF トークン必須（他サイトから勝手にログアウトさせられないように）
         response.delete_cookie(config.SESSION_NAME, path='/')
         flash('ログアウトしました。', 'info')
-        return redirect('/login')
+        return redirect_to('/login')
 
     @app.get('/logout')
     def logout_get():
         # 古いリンク・ブックマーク用。ログアウトはせずに画面へ戻す
-        return redirect('/')
+        return redirect_to('/')
 
     # ======================================================================
     # ダッシュボード
@@ -413,14 +413,16 @@ def setup_admin_routes(app):
                                total_pages=total_pages, total_count=total_count,
                                page_numbers=_page_window(page, total_pages),
                                forms=forms, current_form=current_form, current_form_id=form_id,
-                               current_status=status, q=q)
+                               current_status=status, q=q,
+                               trash_days=config.TRASH_RETENTION_DAYS)
 
     @app.get('/submissions/export.csv')
     @login_required
     def export_submissions():
         """今の絞り込み条件で送信データを CSV（UTF-8 BOM 付き・Excel 対応）で出力する"""
         query, _, _, _ = _filtered_submissions(request.query.decode())
-        query = query.order_by(Submission.created_at.desc(), Submission.id.desc())
+        query = (query.order_by(Submission.created_at.desc(), Submission.id.desc())
+                 .limit(max(1, int(getattr(config, 'CSV_EXPORT_LIMIT', 10000)))))
 
         rows = []
         field_names = []
@@ -467,11 +469,11 @@ def setup_admin_routes(app):
         count = 0
         try:
             if action == 'delete':
-                count = (Submission.update(is_deleted=True)
+                count = (Submission.update(is_deleted=True, deleted_at=datetime.datetime.now())
                          .where(Submission.id << submission_ids).execute())
                 message = f'{count} 件をゴミ箱に移動しました。'
             elif action == 'restore':
-                count = (Submission.update(is_deleted=False)
+                count = (Submission.update(is_deleted=False, deleted_at=None)
                          .where(Submission.id << submission_ids).execute())
                 message = f'{count} 件を元に戻しました。'
             elif action == 'purge':
@@ -635,6 +637,7 @@ def setup_admin_routes(app):
         if sub is None:
             return _redirect_with('/submissions', error='送信が見つかりません。')
         sub.is_deleted = True
+        sub.deleted_at = datetime.datetime.now()
         sub.save()
         return _redirect_with('/submissions', success=f'#{id} をゴミ箱に移動しました。')
 
@@ -645,6 +648,7 @@ def setup_admin_routes(app):
         if sub is None:
             return _redirect_with('/submissions', error='送信が見つかりません。')
         sub.is_deleted = False
+        sub.deleted_at = None
         sub.save()
         return _redirect_with(f'/submissions/{id}', success='元に戻しました。')
 

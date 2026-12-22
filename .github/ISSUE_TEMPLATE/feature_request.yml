@@ -1,0 +1,19 @@
+name: 機能の提案 / Feature request
+description: 新しい機能や改善の提案
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること・やりたいこと
+      description: どんな場面で、何ができると助かるか
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 考えている解決方法
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 今はどうしているか・ほかの方法

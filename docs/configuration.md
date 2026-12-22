@@ -117,6 +117,9 @@ SMTP_PASSWORD = 'SMTPパスワード'
 | `LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARNING` / `ERROR` |
 | `BACKUP_INTERVAL_HOURS` | `24` | 起動時（CGI ではリクエスト時）に、前回からこの時間が経っていれば DB をバックアップする |
 | `BACKUP_KEEP` | `5` | 残すバックアップの数（`DATA_DIR/backups/`） |
+| `TRASH_RETENTION_DAYS` | `30` | ゴミ箱に入れてからこの日数で自動的に完全削除（`0` で削除しない） |
+| `SPAM_RETENTION_DAYS` | `90` | スパムを受信からこの日数で自動的に完全削除（`0` で削除しない） |
+| `RETENTION_DAYS` | `0` | すべての送信を受信からこの日数で自動的に完全削除（`0` は無期限） |
 
 `DATA_DIR` だけを変えれば、DB・ログも一緒にそのフォルダへ移ります。
 
@@ -125,6 +128,8 @@ SMTP_PASSWORD = 'SMTPパスワード'
 | 設定名 | 既定値 | 説明 |
 | --- | --- | --- |
 | `PER_PAGE` | `20` | 送信一覧の 1 ページの件数（画面で 20 / 50 / 100 に変更可） |
+| `URL_PREFIX` | `auto` | 管理画面のリンクの先頭に付けるパス。サブフォルダに置いて自動判定がうまくいかない場合に `'/forms'` のように指定 |
+| `CSV_EXPORT_LIMIT` | `10000` | CSV 出力の最大件数（新しいものから） |
 | `DEBUG` | `False` | Bottle のデバッグモード。**本番では必ず False**（エラー画面に内部情報が出るため） |
 | `MAIL_BACKEND` | `smtp` | 現在は `smtp` のみ |
 

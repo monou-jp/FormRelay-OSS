@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>ログイン - FormRelay</title>
-    <link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
-    <link rel="icon" href="/static/favicon.svg?v={{ version }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ root }}/static/css/app.css?v={{ version }}">
+    <link rel="icon" href="{{ root }}/static/favicon.svg?v={{ version }}" type="image/svg+xml">
 </head>
 <body>
 <main class="auth">
@@ -20,7 +20,7 @@
                 {% elif flash %}
                 <div class="alert alert-{{ flash.kind }}" role="status">{{ icon('info') }}<span>{{ flash.message }}</span></div>
                 {% endif %}
-                <form method="POST" action="/login">
+                <form method="POST" action="{{ root }}/login">
                     <div class="field">
                         <label for="username">ユーザー名</label>
                         <input class="input" type="text" id="username" name="username" value="{{ username or '' }}"
@@ -38,6 +38,6 @@
         <p class="auth-foot">パスワードを忘れた場合は、サーバー上で<br><code>python manage.py reset-password ユーザー名</code> を実行してください。</p>
     </div>
 </main>
-<script src="/static/js/app.js?v={{ version }}"></script>
+<script src="{{ root }}/static/js/app.js?v={{ version }}"></script>
 </body>
 </html>

@@ -142,6 +142,29 @@ def pop_flash():
     return {'kind': kind, 'message': message[:300]}
 
 
+# --- 設置場所（サブフォルダ対応） ------------------------------------------
+def url_root():
+    """
+    アプリを置いた場所のパス（ドメイン直下なら ''、/forms に置いたなら '/forms'）。
+    URL_PREFIX が 'auto' なら、サーバーが渡す SCRIPT_NAME から判定する。
+    CGI で .htaccess により /forms/login → /forms/index.py/login と書き換えられた場合は '/forms'、
+    /forms/index.py/login のように直接アクセスされた場合は '/forms/index.py' になる。
+    """
+    prefix = getattr(config, 'URL_PREFIX', 'auto')
+    if prefix != 'auto':
+        return '/' + (prefix or '').strip('/') if (prefix or '').strip('/') else ''
+    script = (request.environ.get('SCRIPT_NAME') or '').rstrip('/')
+    uri = request.environ.get('REQUEST_URI')
+    if script and uri is not None and not uri.startswith(script):
+        script = script.rsplit('/', 1)[0]
+    return script
+
+
+def redirect_to(path):
+    """アプリ内のパス（/login など）へリダイレクトする。設置場所のパスを自動で付ける"""
+    return redirect(url_root() + path)
+
+
 # --- テンプレート描画 -------------------------------------------------------
 def current_session_token():
     return request.get_cookie(config.SESSION_NAME)
@@ -170,6 +193,7 @@ def render_template(template_name, **kwargs):
     kwargs.setdefault('user', user)
     kwargs.setdefault('csrf_input', csrf_input)
     kwargs.setdefault('qs', qs)
+    kwargs.setdefault('root', url_root())
     kwargs.setdefault('flash', pop_flash() if user is not None or template_name == 'login.html' else None)
     if user is not None:
         kwargs.setdefault('nav_counts', _nav_counts())
@@ -215,7 +239,7 @@ def login_required(callback):
         set_security_headers()
         user = _load_user()
         if user is None:
-            return redirect('/login')
+            return redirect_to('/login')
         request.user = user
 
         # 状態を変える操作は CSRF トークンを確認する
@@ -228,7 +252,7 @@ def login_required(callback):
 
         # 初期パスワードのままなら変更を求める
         if user.must_change_password and request.path not in ('/change_password', '/logout'):
-            return redirect('/change_password')
+            return redirect_to('/change_password')
 
         return callback(*args, **kwargs)
     wrapper.__name__ = getattr(callback, '__name__', 'wrapper')

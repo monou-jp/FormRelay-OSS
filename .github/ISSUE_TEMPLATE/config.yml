@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 脆弱性の報告 / Report a security vulnerability
+    url: https://github.com/monou-jp/FormRelay-OSS/security/advisories/new
+    about: セキュリティの問題は公開の Issue ではなく、こちらから非公開で報告してください。
+  - name: ドキュメント / Documentation
+    url: https://github.com/monou-jp/FormRelay-OSS/tree/main/docs
+    about: 設置方法・設定・API の説明

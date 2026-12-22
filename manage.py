@@ -12,6 +12,7 @@ FormRelay 管理コマンド
     python manage.py migrate                DB のマイグレーションだけ実行
     python manage.py cleanup-spam [--all]   既存データを今のスパム判定ルールで再チェック
     python manage.py purge ...              削除済み・スパム・古いデータを完全に削除
+    python manage.py retention              保存期間（*_RETENTION_DAYS）を過ぎたデータを今すぐ削除
     python manage.py seed-demo              デモ用のフォームと送信データを投入
 
 cron などから定期実行する例:
@@ -164,6 +165,16 @@ def cmd_purge(args):
     print(f'Deleted {deleted} submission(s). A backup was taken before deleting.')
 
 
+def cmd_retention(args):
+    import config
+    from app.maintenance import apply_retention
+    _init()
+    print(f'Trash: {config.TRASH_RETENTION_DAYS or "keep"} days, spam: {config.SPAM_RETENTION_DAYS or "keep"} days, '
+          f'all: {config.RETENTION_DAYS or "keep"} days')
+    result = apply_retention()
+    print(f'Deleted: trash {result["trash"]}, spam {result["spam"]}, expired {result["all"]}')
+
+
 def cmd_seed_demo(args):
     from app.demo import seed_demo
     _init()
@@ -218,6 +229,9 @@ def build_parser():
     p.add_argument('--dry-run', action='store_true', help='only count')
     p.add_argument('--yes', '-y', action='store_true', help='do not ask for confirmation')
     p.set_defaults(func=cmd_purge)
+
+    p = sub.add_parser('retention', help='delete data older than the *_RETENTION_DAYS settings now')
+    p.set_defaults(func=cmd_retention)
 
     p = sub.add_parser('seed-demo', help='insert demo forms and submissions')
     p.set_defaults(func=cmd_seed_demo)

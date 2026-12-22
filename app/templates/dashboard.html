@@ -9,7 +9,7 @@
     </div>
     {% if new_count %}
     <div class="page-actions">
-        <a href="/submissions?status=new" class="btn btn-primary">{{ icon('inbox') }} 未対応の {{ new_count }} 件を見る</a>
+        <a href="{{ root }}/submissions?status=new" class="btn btn-primary">{{ icon('inbox') }} 未対応の {{ new_count }} 件を見る</a>
     </div>
     {% endif %}
 </div>
@@ -20,7 +20,7 @@
     <div class="card-body">
         <p>FormRelay へようこそ。次の手順でフォームの受付を始められます。</p>
         <ol class="mb-0">
-            <li>{% if user.role == 'admin' %}<a href="/forms/new">フォームを作成</a>{% else %}管理者にフォームの作成を依頼{% endif %}して、通知先のメールアドレスと送信を許可するサイトを設定します。</li>
+            <li>{% if user.role == 'admin' %}<a href="{{ root }}/forms/new">フォームを作成</a>{% else %}管理者にフォームの作成を依頼{% endif %}して、通知先のメールアドレスと送信を許可するサイトを設定します。</li>
             <li>フォームの設定画面に表示される「埋め込みコード」を、Web サイトのフォームに貼り付けます。</li>
             <li>送信された内容はこの管理画面の「受信一覧」に届き、通知メールが送られます。</li>
         </ol>
@@ -29,7 +29,7 @@
 {% endif %}
 
 <div class="grid grid-4 mb-2">
-    <a class="card stat highlight" href="/submissions?status=new">
+    <a class="card stat highlight" href="{{ root }}/submissions?status=new">
         <div class="stat-label">{{ icon('inbox', 15) }} 未対応</div>
         <div class="stat-value">{{ new_count }}</div>
         <div class="stat-note">対応中 {{ in_progress_count }} 件</div>
@@ -44,7 +44,7 @@
         <div class="stat-value">{{ week_count }}</div>
         <div class="stat-note">累計 {{ total_count }} 件</div>
     </div>
-    <a class="card stat" href="/submissions?status=spam">
+    <a class="card stat" href="{{ root }}/submissions?status=spam">
         <div class="stat-label">{{ icon('shield', 15) }} 今日ブロックしたスパム</div>
         <div class="stat-value">{{ spam_today }}</div>
         <div class="stat-note">スパムの一覧を見る</div>
@@ -77,7 +77,7 @@
         <section class="card">
             <div class="card-header">
                 <h2>最近の受信</h2>
-                <a href="/submissions" class="btn btn-sm btn-ghost">すべて見る {{ icon('chevron-right', 14) }}</a>
+                <a href="{{ root }}/submissions" class="btn btn-sm btn-ghost">すべて見る {{ icon('chevron-right', 14) }}</a>
             </div>
             {% if recent_submissions %}
             <ul class="list">
@@ -86,7 +86,7 @@
                 <li>
                     <div class="list-row">
                         <div class="grow">
-                            <a class="sub-title" href="/submissions/{{ sub.id }}">{% if sub.status == 'new' %}<span class="unread-dot"></span>{% endif %}{{ s.title }}</a>
+                            <a class="sub-title" href="{{ root }}/submissions/{{ sub.id }}">{% if sub.status == 'new' %}<span class="unread-dot"></span>{% endif %}{{ s.title }}</a>
                             <div class="sub-preview truncate">{{ s.message }}</div>
                             <div class="sub-meta"><span class="tag">{{ sub.form.name }}</span><span>{{ sub.created_at | dt }}</span></div>
                         </div>
@@ -104,7 +104,7 @@
     <section class="card">
         <div class="card-header">
             <h2>フォーム別</h2>
-            {% if user.role == 'admin' %}<a href="/forms" class="btn btn-sm btn-ghost">管理 {{ icon('chevron-right', 14) }}</a>{% endif %}
+            {% if user.role == 'admin' %}<a href="{{ root }}/forms" class="btn btn-sm btn-ghost">管理 {{ icon('chevron-right', 14) }}</a>{% endif %}
         </div>
         {% if form_stats %}
         <ul class="list">
@@ -112,7 +112,7 @@
             <li>
                 <div class="list-row">
                     <div class="grow">
-                        <a href="/submissions?form_id={{ f.form_id | urlencode }}" class="sub-title">{{ f.name }}</a>
+                        <a href="{{ root }}/submissions?form_id={{ f.form_id | urlencode }}" class="sub-title">{{ f.name }}</a>
                         <div class="sub-meta">
                             <code>{{ f.form_id }}</code>
                             {% if not f.is_active %}<span class="badge badge-off">停止中</span>{% endif %}
@@ -120,7 +120,7 @@
                     </div>
                     <div class="right">
                         <div class="nowrap"><strong>{{ f.total }}</strong> <span class="faint small">件</span></div>
-                        {% if f.new %}<a href="/submissions?form_id={{ f.form_id | urlencode }}&status=new" class="small nowrap">未対応 {{ f.new }}</a>{% endif %}
+                        {% if f.new %}<a href="{{ root }}/submissions?form_id={{ f.form_id | urlencode }}&status=new" class="small nowrap">未対応 {{ f.new }}</a>{% endif %}
                     </div>
                 </div>
             </li>
@@ -128,7 +128,7 @@
         </ul>
         {% else %}
         <div class="empty">{{ icon('file-text', 28) }}<h3>フォームがありません</h3>
-            {% if user.role == 'admin' %}<a href="/forms/new" class="btn btn-primary mt-1">{{ icon('plus') }} フォームを作成</a>{% endif %}
+            {% if user.role == 'admin' %}<a href="{{ root }}/forms/new" class="btn btn-primary mt-1">{{ icon('plus') }} フォームを作成</a>{% endif %}
         </div>
         {% endif %}
     </section>

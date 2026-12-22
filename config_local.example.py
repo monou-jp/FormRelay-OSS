@@ -47,6 +47,14 @@ SMTP_USE_SSL = False     # ポート 465（SMTPS）なら True（SMTP_USE_TLS �
 # RECAPTCHA_SITE_KEY = ''
 # RECAPTCHA_SECRET_KEY = ''
 
+# サブフォルダ（https://example.com/forms/）に置く場合。BASE_URL もサブフォルダまで含める
+# URL_PREFIX = '/forms'
+
+# データの保存期間（日数。0 で自動削除しない）
+# TRASH_RETENTION_DAYS = 30
+# SPAM_RETENTION_DAYS = 90
+# RETENTION_DAYS = 365
+
 # スパム対策
 # RATE_LIMIT_SECONDS = 60
 # RATE_LIMIT_COUNT = 5

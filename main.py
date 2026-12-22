@@ -82,6 +82,9 @@ def init_db(create_admin=True):
 def _db_connect():
     if db.is_closed():
         db.connect(reuse_if_open=True)
+    # 保存期間を過ぎたデータの自動削除（1日1回。cron の無い共用サーバーでも動くように）
+    from app.maintenance import run_scheduled_maintenance
+    run_scheduled_maintenance()
 
 
 @app.get('/healthz')

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ title }} - FormRelay</title>
-    <link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
+    <link rel="stylesheet" href="{{ root }}/static/css/app.css?v={{ version }}">
 </head>
 <body>
 <main class="auth">
@@ -16,7 +16,7 @@
                 <h3>{{ title }}</h3>
                 <p>{{ message }}</p>
                 <p class="faint small">エラーコード {{ code }}</p>
-                <a href="/" class="btn">{{ icon('home') }} ダッシュボードへ</a>
+                <a href="{{ root }}/" class="btn">{{ icon('home') }} ダッシュボードへ</a>
             </div>
         </div>
     </div>

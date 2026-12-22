@@ -3,7 +3,7 @@
 {% set is_new = not (form and form.id) %}
 {% block title %}{{ 'フォームを作成' if is_new else form.name }}{% endblock %}
 {% block content %}
-<div class="breadcrumb"><a href="/forms">フォーム</a> {{ icon('chevron-right', 12) }} <span>{{ '新規作成' if is_new else form.name }}</span></div>
+<div class="breadcrumb"><a href="{{ root }}/forms">フォーム</a> {{ icon('chevron-right', 12) }} <span>{{ '新規作成' if is_new else form.name }}</span></div>
 <div class="page-header">
     <div>
         <h1>{{ 'フォームを作成' if is_new else form.name }}</h1>
@@ -11,7 +11,7 @@
     </div>
     {% if not is_new %}
     <div class="page-actions">
-        <a href="/submissions?form_id={{ form.form_id | urlencode }}" class="btn">{{ icon('inbox') }} 受信一覧</a>
+        <a href="{{ root }}/submissions?form_id={{ form.form_id | urlencode }}" class="btn">{{ icon('inbox') }} 受信一覧</a>
     </div>
     {% endif %}
 </div>
@@ -53,7 +53,7 @@
 </section>
 {% endif %}
 
-<form action="/forms/save" method="POST" class="card">{{ csrf_input() }}
+<form action="{{ root }}/forms/save" method="POST" class="card">{{ csrf_input() }}
     {% if not is_new %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
 
     <div class="section">
@@ -195,7 +195,7 @@
 
     <div class="card-footer form-actions">
         <button type="submit" class="btn btn-primary">{{ icon('check') }} {{ '作成する' if is_new else '保存する' }}</button>
-        <a href="/forms" class="btn btn-ghost">キャンセル</a>
+        <a href="{{ root }}/forms" class="btn btn-ghost">キャンセル</a>
     </div>
 </form>
 
@@ -205,7 +205,7 @@
     <div class="card-body flex between">
         <p class="mb-0 grow">このフォームと、受信したすべての送信・添付ファイル・履歴を削除します。元に戻せません。<br>
             <span class="faint small">受付を止めたいだけなら「送信を受け付ける」をオフにしてください。</span></p>
-        <form action="/forms/{{ form.id }}/delete" method="POST" class="inline"
+        <form action="{{ root }}/forms/{{ form.id }}/delete" method="POST" class="inline"
               data-confirm="「{{ form.name }}」と受信したすべてのデータを削除します。元に戻せません。よろしいですか？">{{ csrf_input() }}
             <button type="submit" class="btn btn-danger-solid">{{ icon('trash', 15) }} 削除する</button>
         </form>

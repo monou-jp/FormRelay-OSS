@@ -54,7 +54,7 @@ class TestAutoReply(_DbTestCase):
         self.app.post('/api/form', {'form_id': 'contact', 'name': 'Taro', 'email': 'taro@example.com',
                                     'message': 'hi'}, headers={'Accept': 'application/json'})
         self.assertEqual(mock_send.call_count, 2)
-        reply = mock_send.call_args_list[1].kwargs
+        reply = mock_send.call_args_list[1][1]  # Python 3.7 では .kwargs が使えない
         self.assertEqual(reply['to_list'], ['taro@example.com'])
         self.assertEqual(reply['subject'], 'Thanks Taro (Contact)')
         self.assertFalse(reply['is_html'])

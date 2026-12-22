@@ -1,6 +1,6 @@
 # テスト・開発用（本番サーバーには不要）
 -r requirements.txt
 pytest>=7
-WebTest>=3.0
+WebTest>=3.0.7
 # E2E テスト（tests/test_selenium.py）を動かす場合のみ。Chrome も必要
 selenium>=4.11

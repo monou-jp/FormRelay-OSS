@@ -14,7 +14,7 @@ FormRelay を手元の PC で動かし、サンプルフォームから送信し
 
 ### 1. 必要なもの
 
-- Python 3.10 以上（`python --version` で確認）
+- Python 3.7 以上（`python --version` で確認。3.10 以上を推奨）
 - Git（ZIP でダウンロードする場合は不要）
 
 ### 2. ダウンロードとインストール

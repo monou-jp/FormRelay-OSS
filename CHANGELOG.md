@@ -2,6 +2,12 @@
 
 このプロジェクトのバージョンごとの変更点です。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に準じます。
 
+## [Unreleased]
+
+### 変更
+- Python 3.7 での動作を CI で確認するようにし、対応バージョンを「3.7 以上（3.10 以上を推奨）」に変更
+  （3.7 では peewee 3.x / itsdangerous 2.1 系が自動で選ばれます）
+
 ## [0.8.0] - 2026-12-22
 
 以前の作業ブランチ（`feature/admin-tools`・`docs/layout-and-guides`）にあった機能を取り込みました。

@@ -16,7 +16,7 @@ FormRelay は次の 3 通りで設置できます。
 
 ## A. 共用レンタルサーバー（CGI）
 
-Python 3.10 以上が使えるレンタルサーバーで、CGI として動かす方法です。
+Python 3.7 以上が使えるレンタルサーバーで、CGI として動かす方法です（サーバーで選べる場合は新しいバージョンを使ってください）。
 
 ### 1. サブドメインを作る
 
@@ -28,7 +28,7 @@ Python 3.10 以上が使えるレンタルサーバーで、CGI として動か�
 SSH でログインし、ユーザー領域にライブラリを入れます。
 
 ```bash
-python3 --version          # 3.10 以上か確認
+python3 --version          # 3.7 以上か確認
 python3 -m pip install --user -r requirements.txt
 ```
 

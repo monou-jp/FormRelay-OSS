@@ -196,7 +196,7 @@ class SeleniumTest(unittest.TestCase):
         driver.find_element(By.TAG_NAME, "button").click()
         
         time.sleep(1)
-        self.assertIn("Dashboard", driver.page_source)
+        self.assertIn("ダッシュボード", driver.page_source)
         
         # 2. フォーム新規作成
         driver.get(f"{base_url}/forms/new")
@@ -205,7 +205,7 @@ class SeleniumTest(unittest.TestCase):
         driver.find_element(By.NAME, "notify_email").send_keys("sel@example.com")
         
         # Saveボタンまでスクロールしてからクリック
-        save_btn = driver.find_element(By.XPATH, "//button[contains(text(), 'Save')]")
+        save_btn = driver.find_element(By.CSS_SELECTOR, 'form[action="/forms/save"] button[type="submit"]')
         driver.execute_script("arguments[0].scrollIntoView();", save_btn)
         time.sleep(1)
         save_btn.click()

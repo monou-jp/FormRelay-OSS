@@ -1,146 +1,215 @@
 {% extends "base.html" %}
-{% block title %}{% if form and form.id %}Edit Form{% else %}New Form{% endif %}{% endblock %}
+{% from "_macros.html" import errors_box %}
+{% set is_new = not (form and form.id) %}
+{% block title %}{{ 'フォームを作成' if is_new else form.name }}{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">{% if form and form.id %}Edit Form: {{ form.name }}{% else %}New Form{% endif %}</h1>
-    <a href="/forms" class="btn btn-sm btn-outline-secondary">Back to List</a>
+<div class="breadcrumb"><a href="/forms">フォーム</a> {{ icon('chevron-right', 12) }} <span>{{ '新規作成' if is_new else form.name }}</span></div>
+<div class="page-header">
+    <div>
+        <h1>{{ 'フォームを作成' if is_new else form.name }}</h1>
+        {% if not is_new %}<p class="sub"><code>{{ form.form_id }}</code> ・ {% if form.is_active %}受付中{% else %}停止中{% endif %}</p>{% endif %}
+    </div>
+    {% if not is_new %}
+    <div class="page-actions">
+        <a href="/submissions?form_id={{ form.form_id | urlencode }}" class="btn">{{ icon('inbox') }} 受信一覧</a>
+    </div>
+    {% endif %}
 </div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-body">
-                {% if errors %}
-                <div class="alert alert-danger">
-                    <ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{{ errors_box(errors) }}
+
+{% if not is_new %}
+<section class="card mb-2" id="embed">
+    <div class="card-header"><h2>{{ icon('code') }} サイトへの組み込み</h2></div>
+    <div class="card-body">
+        <div class="field">
+            <label for="endpoint">送信先 URL</label>
+            <div class="copy-field">
+                <input class="input" id="endpoint" value="{{ endpoint }}" readonly>
+                <button type="button" class="btn" data-copy="endpoint">{{ icon('copy', 15) }} <span data-copy-label>コピー</span></button>
+            </div>
+            <span class="help">既存のフォームの <code>action</code> をこの URL にし、<code>method="POST"</code> にするだけで使えます。</span>
+        </div>
+        <div class="field">
+            <span class="label">埋め込みコードの例</span>
+            <div class="snippet">
+<pre id="snippet">&lt;form action="{{ endpoint }}" method="POST" enctype="multipart/form-data"&gt;
+  &lt;!-- スパム対策（人には見えない項目。消さないでください） --&gt;
+  &lt;input type="text" name="_honeypot" style="display:none" tabindex="-1" autocomplete="off"&gt;
+  {%+ if form.success_url %}&lt;!-- 送信後は {{ form.success_url }} に移動します --&gt;{% else %}&lt;!-- 送信後に移動するページ（任意） --&gt;
+  &lt;!-- &lt;input type="hidden" name="_next" value="https://example.com/thanks.html"&gt; --&gt;{% endif %}
+
+
+  &lt;label&gt;お名前 &lt;input type="text" name="name" required&gt;&lt;/label&gt;
+  &lt;label&gt;メールアドレス &lt;input type="email" name="{{ form.autoreply_email_field or 'email' }}" required&gt;&lt;/label&gt;
+  &lt;label&gt;お問い合わせ内容 &lt;textarea name="message" required&gt;&lt;/textarea&gt;&lt;/label&gt;
+  &lt;button type="submit"&gt;送信する&lt;/button&gt;
+&lt;/form&gt;</pre>
+                <button type="button" class="btn btn-sm" data-copy="snippet">{{ icon('copy', 15) }} <span data-copy-label>コピー</span></button>
+            </div>
+            <span class="help">項目名（<code>name</code>）は自由に変えられます。詳しくは <a href="https://github.com/monou-jp/FormRelay-OSS/blob/main/docs/api.md" target="_blank" rel="noopener">API ドキュメント</a> を参照してください。</span>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<form action="/forms/save" method="POST" class="card">{{ csrf_input() }}
+    {% if not is_new %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
+
+    <div class="section">
+        <div class="section-head">
+            <div class="section-title"><h2>基本設定</h2><p>管理画面での表示名と、送信時に使う ID です。</p></div>
+            <div>
+                <div class="field">
+                    <label for="name">フォーム名<span class="req">*</span></label>
+                    <input class="input" type="text" id="name" name="name" value="{{ form.name or '' }}" required placeholder="例: コーポレートサイトのお問い合わせ">
                 </div>
-                {% endif %}
-                <form action="/forms/save" method="POST">{{ csrf_input() }}
-                    {% if form and form.id %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Form ID (Unique identifier for API)</label>
-                        <input type="text" name="form_id" class="form-control" value="{{ form.form_id or '' }}" required placeholder="e.g., contact-form-v1">
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Display Name</label>
-                        <input type="text" name="name" class="form-control" value="{{ form.name or '' }}" required placeholder="e.g., Main Website Contact">
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Notification Emails (Comma separated)</label>
-                        <input type="text" name="notify_email" class="form-control" value="{{ form.notify_email or '' }}" required placeholder="admin@example.com, support@example.com">
-                    </div>
-
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" name="enable_email_notification" class="form-check-input" id="enableEmail" {% if not form or form.enable_email_notification %}checked{% endif %}>
-                        <label class="form-check-label" for="enableEmail">Enable Email Notification (Uncheck for CRM-only mode)</label>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Allowed Domains (Comma separated, * for all)</label>
-                        <input type="text" name="allowed_domains" class="form-control" value="{{ form.allowed_domains or '*' }}" required>
-                        <div class="form-text">Sites allowed to post to this form, checked by the browser's Origin/Referer header.
-                            Examples: <code>example.com</code>, <code>https://www.example.com</code>, <code>*.example.com</code>. Use <code>*</code> to allow any site.</div>
-                    </div>
-
-                    <hr>
-
-                    <div class="mb-3">
-                        <label class="form-label">Email Subject Template</label>
-                        <input type="text" name="subject_template" class="form-control" value="{{ form.subject_template or 'New Submission: {form_name}' }}" required>
-                        <div class="form-text">Available variables: <code>{form_name}</code>, and any form field like <code>{name}</code>, <code>{email}</code>.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Email Body Template (Optional, uses HTML)</label>
-                        <textarea name="body_template" class="form-control" rows="5" placeholder="Leave blank for default table format.">{{ form.body_template or '' }}</textarea>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Success Redirect URL (Optional)</label>
-                            <input type="url" name="success_url" class="form-control" value="{{ form.success_url or '' }}" placeholder="https://example.com/thanks">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Cancel/Error Redirect URL (Optional)</label>
-                            <input type="url" name="cancel_url" class="form-control" value="{{ form.cancel_url or '' }}" placeholder="https://example.com/error">
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Validation Rules (JSON)</label>
-                        <textarea name="validation_rules" class="form-control" rows="3" placeholder='{"required": ["name", "email"]}'>{{ form.validation_rules or '' }}</textarea>
-                        <div class="form-text">
-                            Supported keys: <code>required</code> (list), <code>email</code> (list of fields that must be an email address),
-                            <code>max_length</code> (object). Example:
-                            <code>{"required": ["name", "email"], "email": ["email"], "max_length": {"message": 2000}}</code>
-                        </div>
-                    </div>
-
-                    <hr>
-                    <h5 class="mb-3">Auto-reply to Submitter</h5>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" name="autoreply_enabled" class="form-check-input" id="autoreplyEnabled" {% if form and form.autoreply_enabled %}checked{% endif %}>
-                        <label class="form-check-label" for="autoreplyEnabled">Send an auto-reply email to the submitter</label>
-                        <div class="form-text">Sent only when the submission is not spam and the field below contains a valid email address.
-                            Use together with reCAPTCHA / rate limits so the form cannot be abused to send mail to third parties.</div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Email field name</label>
-                            <input type="text" name="autoreply_email_field" class="form-control" value="{{ (form.autoreply_email_field if form else '') or 'email' }}">
-                        </div>
-                        <div class="col-md-8 mb-3">
-                            <label class="form-label">Auto-reply subject</label>
-                            <input type="text" name="autoreply_subject" class="form-control" value="{{ (form.autoreply_subject if form else '') or '' }}" placeholder="お問い合わせありがとうございます（{form_name}）">
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Auto-reply body (plain text)</label>
-                        <textarea name="autoreply_body" class="form-control" rows="7" placeholder="{name} 様&#10;&#10;お問い合わせありがとうございます。以下の内容で受け付けました。&#10;&#10;{all_fields}">{{ (form.autoreply_body if form else '') or '' }}</textarea>
-                        <div class="form-text">Variables: <code>{form_name}</code>, <code>{submission_id}</code>, <code>{all_fields}</code> (all fields as text), and any form field like <code>{name}</code>.</div>
-                    </div>
-
-                    <hr>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" name="require_japanese" class="form-check-input" id="requireJapanese" {% if form and form.require_japanese %}checked{% endif %}>
-                        <label class="form-check-label" for="requireJapanese">Require Japanese (Spam if no Japanese found)</label>
-                    </div>
-
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" name="is_active" class="form-check-input" id="isActive" {% if not form or form.is_active %}checked{% endif %}>
-                        <label class="form-check-label" for="isActive">Form is Active</label>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary px-4">Save Configuration</button>
-                </form>
+                <div class="field">
+                    <label for="form_id">フォーム ID<span class="req">*</span></label>
+                    <input class="input code" type="text" id="form_id" name="form_id" value="{{ form.form_id or '' }}" required
+                           pattern="[A-Za-z0-9_\-]{1,64}" maxlength="64" placeholder="例: contact">
+                    <span class="help">半角英数字・<code>-</code>・<code>_</code>。送信先 URL の末尾になります{% if not is_new %}（変更すると、サイトに貼ったコードも書き換えが必要です）{% endif %}。</span>
+                </div>
+                <label class="check">
+                    <input type="checkbox" name="is_active" {% if is_new or form.is_active %}checked{% endif %}>
+                    <span>送信を受け付ける<span class="help">オフにすると、このフォームへの送信はエラーになります。</span></span>
+                </label>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">How to use</h5>
-            </div>
-            <div class="card-body small">
-                <p>Submit your form to:</p>
-                <code>POST /api/form</code><br>
-                <code>POST /form/{{ form.form_id or 'YOUR_FORM_ID' }}</code> (Path style)<br>
-                <code>POST /f/{{ form.form_id or 'YOUR_FORM_ID' }}</code> (Short path style)
-                
-                <p class="mt-3">Required field (if using <code>/api/form</code>):</p>
-                <code>&lt;input type="hidden" name="form_id" value="{{ form.form_id or 'YOUR_FORM_ID' }}"&gt;</code>
-                <p class="mt-3">Honeypot (optional):</p>
-                <code>&lt;input type="text" name="_honeypot" style="display:none"&gt;</code>
-                <p class="mt-3">Redirect (optional):</p>
-                <code>&lt;input type="hidden" name="_next" value="https://example.com/thanks"&gt;</code>
-                <p class="mt-1 text-muted">Only URLs on an allowed domain, the sending site or the Success URL's site are used.</p>
-                <p class="mt-3">Ajax / fetch:</p>
-                <p class="text-muted">Send <code>Accept: application/json</code> to get a JSON response instead of a redirect.</p>
+
+    <div class="section">
+        <div class="section-head">
+            <div class="section-title"><h2>通知メール</h2><p>送信があったときに担当者へ送るメールです。</p></div>
+            <div>
+                <label class="check">
+                    <input type="checkbox" name="enable_email_notification" {% if is_new or form.enable_email_notification %}checked{% endif %}>
+                    <span>通知メールを送る<span class="help">オフにすると管理画面だけで管理します。</span></span>
+                </label>
+                <div class="field">
+                    <label for="notify_email">通知先メールアドレス</label>
+                    <input class="input" type="text" id="notify_email" name="notify_email" value="{{ form.notify_email or '' }}" placeholder="例: info@example.com, sales@example.com">
+                    <span class="help">複数の場合はカンマ（,）で区切ります。</span>
+                </div>
+                <div class="field">
+                    <label for="subject_template">件名</label>
+                    <input class="input" type="text" id="subject_template" name="subject_template" value="{{ form.subject_template or '【お問い合わせ】{form_name}' }}">
+                    <span class="help"><code>{form_name}</code> でフォーム名、<code>{name}</code> のように項目名を書くとその値が入ります。</span>
+                </div>
+                <details {% if form and form.body_template %}open{% endif %}>
+                    <summary class="btn btn-sm btn-ghost">{{ icon('edit', 15) }} 本文をカスタマイズする</summary>
+                    <div class="field mt-1">
+                        <label for="body_template">本文（HTML）</label>
+                        <textarea class="textarea code" id="body_template" name="body_template" rows="6" placeholder="空欄なら、すべての項目を表にした本文になります。&#10;例: &lt;p&gt;{name} 様からお問い合わせがありました。&lt;/p&gt;&lt;p&gt;{message}&lt;/p&gt;">{{ form.body_template or '' }}</textarea>
+                        <span class="help">送信された値は自動でエスケープされます。本文の最後に管理画面へのリンクが付きます。</span>
+                    </div>
+                </details>
             </div>
         </div>
     </div>
-</div>
+
+    <div class="section">
+        <div class="section-head">
+            <div class="section-title"><h2>受付の制限</h2><p>どのサイトからの送信を受け付けるか、スパム対策の設定です。</p></div>
+            <div>
+                <div class="field">
+                    <label for="allowed_domains">送信を許可するサイト</label>
+                    <input class="input" type="text" id="allowed_domains" name="allowed_domains" value="{{ form.allowed_domains or '*' }}" placeholder="例: example.com, *.example.com">
+                    <span class="help">カンマ区切り。<code>*.example.com</code> でサブドメインも許可。<code>*</code> はすべてのサイトから受け付けます（公開時は自分のドメインにすることをおすすめします）。</span>
+                </div>
+                <label class="check">
+                    <input type="checkbox" name="require_japanese" {% if form and form.require_japanese %}checked{% endif %}>
+                    <span>日本語を含まない送信をスパムとして扱う<span class="help">海外からの英語のスパムを減らせます。日本語の文字が {{ config.SPAM_CHECK_MIN_JP_CHARS }} 文字未満の送信がスパムになります。</span></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-head">
+            <div class="section-title"><h2>入力チェック</h2><p>条件に合わない送信は受け付けず、エラーを返します。</p></div>
+            <div>
+                <div class="grid grid-cols-2">
+                    <div class="field">
+                        <label for="rule_required">必須の項目</label>
+                        <input class="input code" type="text" id="rule_required" name="rule_required" value="{{ rules.required }}" placeholder="例: name, email, message">
+                    </div>
+                    <div class="field">
+                        <label for="rule_email">メールアドレス形式の項目</label>
+                        <input class="input code" type="text" id="rule_email" name="rule_email" value="{{ rules.email }}" placeholder="例: email">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="rule_max_length">文字数の上限</label>
+                    <textarea class="textarea code" id="rule_max_length" name="rule_max_length" rows="2" placeholder="例:&#10;message=2000&#10;name=100">{{ rules.max_length }}</textarea>
+                    <span class="help">1 行に 1 つ、<code>項目名=文字数</code> の形で書きます。項目名は HTML の <code>name</code> 属性の値です。</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-head">
+            <div class="section-title"><h2>送信後の動作</h2><p>空欄の場合は FormRelay の完了・エラーページを表示します。</p></div>
+            <div class="grid grid-cols-2">
+                <div class="field">
+                    <label for="success_url">完了ページの URL</label>
+                    <input class="input" type="url" id="success_url" name="success_url" value="{{ form.success_url or '' }}" placeholder="https://example.com/thanks.html">
+                </div>
+                <div class="field">
+                    <label for="cancel_url">エラー時のページの URL</label>
+                    <input class="input" type="url" id="cancel_url" name="cancel_url" value="{{ form.cancel_url or '' }}" placeholder="https://example.com/error.html">
+                    <span class="help"><code>?error=理由</code> を付けて移動します。</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-head">
+            <div class="section-title"><h2>自動返信</h2><p>送信した人に、受付確認のメールを送ります。</p></div>
+            <div>
+                <label class="check">
+                    <input type="checkbox" name="autoreply_enabled" {% if form and form.autoreply_enabled %}checked{% endif %}>
+                    <span>自動返信メールを送る<span class="help">スパムと判定された送信には送りません。第三者のアドレスで悪用されないよう、reCAPTCHA と組み合わせての利用をおすすめします。</span></span>
+                </label>
+                <div class="grid grid-cols-2">
+                    <div class="field">
+                        <label for="autoreply_email_field">宛先にする項目</label>
+                        <input class="input code" type="text" id="autoreply_email_field" name="autoreply_email_field" value="{{ (form.autoreply_email_field if form else '') or 'email' }}">
+                        <span class="help">送信者のメールアドレスが入る項目名</span>
+                    </div>
+                    <div class="field">
+                        <label for="autoreply_subject">件名</label>
+                        <input class="input" type="text" id="autoreply_subject" name="autoreply_subject" value="{{ (form.autoreply_subject if form else '') or '' }}" placeholder="お問い合わせありがとうございます">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="autoreply_body">本文（テキスト）</label>
+                    <textarea class="textarea" id="autoreply_body" name="autoreply_body" rows="8" placeholder="{name} 様&#10;&#10;お問い合わせありがとうございます。&#10;以下の内容で受け付けました。担当者よりご連絡いたします。&#10;&#10;{all_fields}">{{ (form.autoreply_body if form else '') or '' }}</textarea>
+                    <span class="help">使える変数: <code>{all_fields}</code>（全項目）、<code>{form_name}</code>、<code>{submission_id}</code>（受付番号）、<code>{name}</code> などの項目名</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-footer form-actions">
+        <button type="submit" class="btn btn-primary">{{ icon('check') }} {{ '作成する' if is_new else '保存する' }}</button>
+        <a href="/forms" class="btn btn-ghost">キャンセル</a>
+    </div>
+</form>
+
+{% if not is_new %}
+<section class="card danger-zone mt-3">
+    <div class="card-header"><h2>{{ icon('alert') }} フォームの削除</h2></div>
+    <div class="card-body flex between">
+        <p class="mb-0 grow">このフォームと、受信したすべての送信・添付ファイル・履歴を削除します。元に戻せません。<br>
+            <span class="faint small">受付を止めたいだけなら「送信を受け付ける」をオフにしてください。</span></p>
+        <form action="/forms/{{ form.id }}/delete" method="POST" class="inline"
+              data-confirm="「{{ form.name }}」と受信したすべてのデータを削除します。元に戻せません。よろしいですか？">{{ csrf_input() }}
+            <button type="submit" class="btn btn-danger-solid">{{ icon('trash', 15) }} 削除する</button>
+        </form>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

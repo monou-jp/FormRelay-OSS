@@ -36,7 +36,7 @@ class TestAdmin(unittest.TestCase):
     def test_login_page_access(self):
         response = self.test_app.get('/login')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Login', response.body.decode('utf-8'))
+        self.assertIn('ログイン', response.body.decode('utf-8'))
 
     def test_login_success(self):
         params = {
@@ -56,7 +56,7 @@ class TestAdmin(unittest.TestCase):
         }
         response = self.test_app.post('/login', params=params)
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Invalid username or password', response.body.decode('utf-8'))
+        self.assertIn('ユーザー名またはパスワードが正しくありません', response.body.decode('utf-8'))
 
     def test_dashboard_access_denied(self):
         # ログインなしでダッシュボードにアクセス
@@ -69,7 +69,7 @@ class TestAdmin(unittest.TestCase):
         self.test_app.set_cookie(self.cookie_name, self.token)
         response = self.test_app.get('/')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Dashboard', response.body.decode('utf-8'))
+        self.assertIn('ダッシュボード', response.body.decode('utf-8'))
 
     def test_form_list_access(self):
         self.test_app.set_cookie(self.cookie_name, self.token)
@@ -112,7 +112,7 @@ class TestAdmin(unittest.TestCase):
         
         response = self.test_app.get(f'/submissions/{sub.id}')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Submission Details', response.body.decode('utf-8'))
+        self.assertIn('送信内容', response.body.decode('utf-8'))
         self.assertIn('hello', response.body.decode('utf-8'))
 
     def test_update_submission_status(self):

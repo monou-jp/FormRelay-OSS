@@ -101,16 +101,17 @@ docker compose up --build
 
 ### 1. 管理画面でフォームを登録する
 
-1. 左メニューの **Form Settings** → **Add New Form**
-2. 次のように入力して **Save Configuration**
+1. 左メニューの **フォーム** → **フォームを作成**
+2. 次のように入力して **作成する**
 
 | 項目 | 入力例 | 説明 |
 | --- | --- | --- |
-| Form ID | `contact-form` | 送信時に指定する ID（英数字・`-`・`_`） |
-| Display Name | `お問い合わせ` | 管理画面での表示名 |
-| Notification Emails | `you@example.com` | 通知メールの宛先（カンマ区切りで複数可） |
-| Allowed Domains | `*` | 送信を許可するサイト。本番では自分のドメインを指定 |
+| フォーム名 | `お問い合わせ` | 管理画面での表示名 |
+| フォーム ID | `contact-form` | 送信先 URL の末尾になる ID（英数字・`-`・`_`） |
+| 通知先メールアドレス | `you@example.com` | 通知メールの宛先（カンマ区切りで複数可） |
+| 送信を許可するサイト | `*` | 本番では自分のドメインを指定 |
 
+作成すると、画面の上に送信先 URL と埋め込みコードの例が表示されます。
 `python manage.py seed-demo` を実行済みなら `contact-form` は作成済みです。
 
 ### 2. サンプルフォームから送信する
@@ -118,7 +119,7 @@ docker compose up --build
 `examples/contact_form.html` をブラウザで直接開き（ファイルをダブルクリック）、入力して送信します。
 
 - 送信後に「送信が完了しました」と表示されれば成功です。
-- 管理画面の **Submissions** に送信内容が表示されます。
+- 管理画面の **受信一覧** に送信内容が表示されます。
 - Mailpit を起動していれば、<http://localhost:8025> に通知メールが届いています。
 
 ページ遷移せずに JavaScript で送信する例は `examples/ajax_form.html` にあります。
@@ -148,10 +149,10 @@ docker compose up --build
 | 症状 | 確認すること |
 | --- | --- |
 | `Form configuration not found or inactive` | Form ID が一致しているか、フォームが Active になっているか |
-| `Domain not allowed` | フォーム設定の Allowed Domains に送信元サイトのドメインが入っているか。`file://` から開いたページで試す場合は `*` にする |
+| `Domain not allowed` | フォーム設定の「送信を許可するサイト」に送信元サイトのドメインが入っているか。`file://` から開いたページで試す場合は `*` にする |
 | `Too many requests` | 同じ IP から短時間に送りすぎ。`RATE_LIMIT_SECONDS` / `RATE_LIMIT_COUNT` で調整できる |
-| 送信は成功するが管理画面に出ない | 一覧の絞り込みが「Exclude Spam」になっている。スパム判定された送信は「Spam Only」で確認できる |
-| 通知メールが届かない | 送信詳細画面の Email Logs にエラーが出ていないか。`python manage.py test-mail you@example.com` で SMTP 設定を確認 |
+| 送信は成功するが管理画面に出ない | スパムと判定された可能性がある。受信一覧の「スパム」タブを確認する |
+| 通知メールが届かない | 受信の詳細画面の「メールの送信記録」にエラーが出ていないか。`python manage.py test-mail you@example.com` で SMTP 設定を確認 |
 | ログインできない・パスワードを忘れた | `python manage.py reset-password ユーザー名` で再設定（ログインのロックも解除される） |
 
 ログは `data/app.log` に出力されます。

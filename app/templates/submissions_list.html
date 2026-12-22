@@ -1,200 +1,133 @@
 {% extends "base.html" %}
-{% block title %}Submissions{% endblock %}
+{% from "_macros.html" import status_badge, pager %}
+{% block title %}受信一覧{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">Submissions <small class="text-muted fs-6">({{ total_count }})</small></h1>
-    <a href="/submissions/export.csv?{{ page_qs }}" class="btn btn-sm btn-outline-success">
-        <i class="bi bi-filetype-csv me-1"></i> Export CSV
-    </a>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body">
-        <form class="row g-3">
-            <div class="col-md-3">
-                <select name="form_id" class="form-select">
-                    <option value="">All Forms</option>
-                    {% for f in forms %}
-                    <option value="{{ f.form_id }}" {% if current_form_id == f.form_id %}selected{% endif %}>{{ f.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-3">
-                <select name="status" class="form-select">
-                    <option value="exclude_spam" {% if current_status == 'exclude_spam' %}selected{% endif %}>Exclude Spam</option>
-                    <option value="" {% if current_status == '' %}selected{% endif %}>All Statuses</option>
-                    <option value="new" {% if current_status == 'new' %}selected{% endif %}>New</option>
-                    <option value="in_progress" {% if current_status == 'in_progress' %}selected{% endif %}>In Progress</option>
-                    <option value="completed" {% if current_status == 'completed' %}selected{% endif %}>Completed</option>
-                    <option value="spam" {% if current_status == 'spam' %}selected{% endif %}>Spam Only</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <input type="text" name="q" class="form-control" placeholder="Search data..." value="{{ q or '' }}">
-            </div>
-            <div class="col-md-1">
-                <select name="per_page" class="form-select">
-                    {% for n in per_page_choices %}
-                    <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-2">
-                <select name="view_mode" class="form-select">
-                    <option value="standard" {% if view_mode == 'standard' %}selected{% endif %}>Standard View</option>
-                    <option value="detailed" {% if view_mode == 'detailed' %}selected{% endif %}>Detailed View</option>
-                </select>
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-primary">Filter</button>
-                <a href="/submissions" class="btn btn-outline-secondary">Clear</a>
-            </div>
-        </form>
+<div class="page-header">
+    <div>
+        <h1>受信一覧</h1>
+        <p class="sub">{% if current_form %}{{ current_form.name }} の受信{% else %}すべてのフォームの受信{% endif %}</p>
+    </div>
+    <div class="page-actions">
+        <a href="/submissions/export.csv?{{ qs(page=None) }}" class="btn">{{ icon('download') }} CSV 出力</a>
     </div>
 </div>
 
 <div class="card">
-    <div class="card-header bg-white py-3">
-        <form action="/submissions/bulk-update" method="POST" id="bulk-form">{{ csrf_input() }}
-        <div class="row align-items-center">
-            <div class="col-auto">
-                <div class="input-group input-group-sm">
-                    <select name="action" class="form-select" style="width: auto;">
-                        <option value="">Bulk Actions...</option>
-                        <option value="delete">Delete (Soft)</option>
-                        <option value="spam">Mark as Spam</option>
-                        <option value="recheck_spam">Re-check Spam</option>
-                        <option value="status:new">Set Status: New</option>
-                        <option value="status:in_progress">Set Status: In Progress</option>
-                        <option value="status:completed">Set Status: Completed</option>
-                    </select>
-                    <button class="btn btn-outline-secondary" type="submit" onclick="return confirm('Apply this action to selected items?')">Apply</button>
-                </div>
-            </div>
+    <nav class="tabs" aria-label="ステータス">
+        {% for key, label, count in tabs %}
+        <a href="?{{ qs(status=key, page=None) }}" {% if current_status == key %}aria-current="page"{% endif %}>
+            {{ label }} <span class="num">{{ count }}</span>
+        </a>
+        {% endfor %}
+    </nav>
+
+    <form class="toolbar" method="GET" action="/submissions" role="search">
+        <input type="hidden" name="status" value="{{ current_status }}">
+        <div class="search">
+            {{ icon('search', 16) }}
+            <label for="q" class="visually-hidden">キーワード</label>
+            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="名前・メール・本文などで検索">
         </div>
-        </form>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+        <label for="form_id" class="visually-hidden">フォーム</label>
+        <select class="select" id="form_id" name="form_id" data-autosubmit>
+            <option value="">すべてのフォーム</option>
+            {% for f in forms %}
+            <option value="{{ f.form_id }}" {% if current_form_id == f.form_id %}selected{% endif %}>{{ f.name }}</option>
+            {% endfor %}
+        </select>
+        <label for="per_page" class="visually-hidden">表示件数</label>
+        <select class="select select-sm" id="per_page" name="per_page" data-autosubmit>
+            {% for n in per_page_choices %}
+            <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }} 件</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">検索</button>
+        {% if q or current_form_id %}<a href="/submissions?status={{ current_status | urlencode }}" class="btn btn-ghost">条件をクリア</a>{% endif %}
+    </form>
+
+    <form id="bulk-form" action="/submissions/bulk-update" method="POST" class="bulkbar" data-bulk="bulk-form">
+        {{ csrf_input() }}
+        <input type="hidden" name="return_to" value="{{ request.fullpath }}?{{ request.query_string }}">
+        <span class="count" data-count>選択した送信を</span>
+        {% if current_status == 'trash' %}
+            <button type="submit" name="action" value="restore" class="btn btn-sm">{{ icon('restore', 15) }} 元に戻す</button>
+            {% if user.role == 'admin' %}
+            <button type="submit" name="action" value="purge" class="btn btn-sm btn-danger"
+                    data-confirm="選択した送信を添付ファイルごと完全に削除します。元に戻せません。よろしいですか？">{{ icon('trash', 15) }} 完全に削除</button>
+            {% endif %}
+        {% else %}
+            {% if current_status != 'spam' %}
+            <button type="submit" name="action" value="status:in_progress" class="btn btn-sm">対応中にする</button>
+            <button type="submit" name="action" value="status:completed" class="btn btn-sm">{{ icon('check', 15) }} 完了にする</button>
+            <button type="submit" name="action" value="status:new" class="btn btn-sm">未対応に戻す</button>
+            <button type="submit" name="action" value="spam" class="btn btn-sm">{{ icon('slash', 15) }} スパム</button>
+            {% else %}
+            <button type="submit" name="action" value="status:new" class="btn btn-sm">{{ icon('check', 15) }} スパムではない</button>
+            {% endif %}
+            <button type="submit" name="action" value="recheck_spam" class="btn btn-sm btn-ghost" title="現在のスパム判定ルールでもう一度判定します">{{ icon('refresh', 15) }} スパム再判定</button>
+            <button type="submit" name="action" value="delete" class="btn btn-sm btn-danger">{{ icon('trash', 15) }} ゴミ箱へ</button>
+        {% endif %}
+        <button type="button" class="btn btn-sm btn-ghost" data-clear-selection>選択を解除</button>
+    </form>
+
+    {% if submissions %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
                 <tr>
-                    <th style="width: 40px;">
-                        <input type="checkbox" class="form-check-input" id="check-all">
-                    </th>
-                    <th>Date</th>
-                    <th>Form</th>
-                    <th>Summary</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th class="w-check"><input type="checkbox" data-check-all aria-label="このページをすべて選択"></th>
+                    <th>送信者・内容</th>
+                    <th class="hide-sm">フォーム</th>
+                    <th>状態</th>
+                    <th class="w-date hide-sm">受信日時</th>
                 </tr>
             </thead>
             <tbody>
                 {% for sub in submissions %}
-                <tr>
+                {% set s = sub.data | summarize %}
+                <tr class="sub-row{% if sub.status == 'new' %} is-new{% endif %}">
+                    <td class="w-check"><input type="checkbox" name="submission_ids" value="{{ sub.id }}" form="bulk-form" aria-label="#{{ sub.id }} を選択"></td>
                     <td>
-                        <input type="checkbox" name="submission_ids" value="{{ sub.id }}" class="form-check-input sub-checkbox" form="bulk-form">
-                    </td>
-                    <td>{{ sub.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-                    <td><span class="badge bg-secondary">{{ sub.form.name }}</span></td>
-                    <td style="max-width: 400px;">
-                        {% set data = sub.data | from_json %}
-                        {% if data.subject or data.name or data.email or data.Email or data.Name %}
-                            <strong>{{ data.subject or data.name or data.email or data.Email or data.Name }}</strong>
-                            {% if view_mode == 'detailed' %}
-                                <div class="mt-2 small text-muted">
-                                    {% for k, v in data.items() %}
-                                        {% if k|lower not in ['subject', 'name', 'email'] %}
-                                            <div class="mb-1" style="white-space: pre-wrap; word-break: break-all;"><strong>{{ k }}:</strong> {{ v }}</div>
-                                        {% endif %}
-                                    {% endfor %}
-                                </div>
-                            {% else %}
-                                <small class="text-muted d-block text-truncate">
-                                    {% for k, v in data.items() %}
-                                        {% if k|lower not in ['subject', 'name', 'email'] %}
-                                            {{ k }}: {{ v }} 
-                                        {% endif %}
-                                    {% endfor %}
-                                </small>
-                            {% endif %}
-                        {% else %}
-                            {{ sub.data or '' }}
-                        {% endif %}
-                    </td>
-                    <td>
-                        <span class="badge {% if sub.status == 'new' %}bg-primary{% elif sub.status == 'in_progress' %}bg-warning text-dark{% elif sub.status == 'spam' %}bg-danger{% else %}bg-success{% endif %}">
-                            {{ sub.status }}
-                        </span>
-                    </td>
-                    <td>
-                        <div class="btn-group">
-                            <a href="/submissions/{{ sub.id }}" class="btn btn-sm btn-outline-primary">View</a>
-                            {% if sub.status != 'spam' %}
-                            <button type="submit" form="spam-form-{{ sub.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Mark as spam?')">Spam</button>
-                            {% endif %}
+                        <a class="sub-title" href="/submissions/{{ sub.id }}">{% if sub.status == 'new' %}<span class="unread-dot" title="未対応"></span>{% endif %}{{ s.title }}</a>
+                        {% if s.email and s.email != s.title %}<span class="faint small">&lt;{{ s.email }}&gt;</span>{% endif %}
+                        {% if s.message %}<div class="sub-preview">{{ s.message }}</div>{% endif %}
+                        <div class="sub-meta">
+                            <span>#{{ sub.id }}</span>
+                            <span class="show-sm">{{ sub.created_at | dt }}</span>
+                            <span class="show-sm">{{ sub.form.name }}</span>
+                            {% if sub.attachment_count %}<span>{{ icon('paperclip', 13) }} {{ sub.attachment_count }}</span>{% endif %}
                         </div>
-                        {% if sub.status != 'spam' %}
-                        <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;">{{ csrf_input() }}</form>
-                        {% endif %}
                     </td>
+                    <td class="hide-sm"><span class="tag">{{ sub.form.name }}</span></td>
+                    <td>{{ status_badge(sub.status) }}</td>
+                    <td class="w-date hide-sm" title="{{ sub.created_at | dt('full') }}">{{ sub.created_at | dt }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-    {% if total_pages > 1 %}
-    <div class="card-footer bg-white">
-        <nav>
-            <ul class="pagination justify-content-center mb-0">
-                {% for p in page_numbers %}
-                {% if p is none %}
-                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
-                {% else %}
-                <li class="page-item {% if p == page %}active{% endif %}">
-                    <a class="page-link" href="?page={{ p }}&{{ page_qs }}">{{ p }}</a>
-                </li>
-                {% endif %}
-                {% endfor %}
-            </ul>
-        </nav>
+    {{ pager(page, total_pages, page_numbers, total_count, per_page, qs) }}
+    {% else %}
+    <div class="empty">
+        {{ icon('trash' if current_status == 'trash' else 'inbox', 32) }}
+        {% if q or current_form_id %}
+        <h3>条件に合う送信はありません</h3>
+        <p class="mb-0">キーワードやフォームの条件を変えてみてください。</p>
+        {% elif current_status == 'trash' %}
+        <h3>ゴミ箱は空です</h3>
+        {% elif current_status == 'spam' %}
+        <h3>スパムはありません</h3>
+        {% elif current_status == 'new' %}
+        <h3>未対応の送信はありません</h3>
+        <p class="mb-0">すべて対応済みです。</p>
+        {% else %}
+        <h3>まだ受信はありません</h3>
+        <p class="mb-0">フォームから送信されると、ここに表示されます。</p>
+        {% endif %}
     </div>
     {% endif %}
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const checkAll = document.getElementById('check-all');
-    const checkboxes = document.querySelectorAll('.sub-checkbox');
-    const bulkForm = document.getElementById('bulk-form');
-
-    if (checkAll) {
-        checkAll.addEventListener('change', function() {
-            checkboxes.forEach(cb => {
-                cb.checked = checkAll.checked;
-            });
-        });
-    }
-
-    if (bulkForm) {
-        bulkForm.addEventListener('submit', function(e) {
-            const checkedCount = document.querySelectorAll('.sub-checkbox:checked').length;
-            const action = bulkForm.querySelector('select[name="action"]').value;
-            
-            if (checkedCount === 0) {
-                alert('Please select at least one submission.');
-                e.preventDefault();
-                return;
-            }
-            
-            if (!action) {
-                alert('Please select an action.');
-                e.preventDefault();
-                return;
-            }
-        });
-    }
-});
-</script>
+{% if current_status == 'trash' %}
+<p class="faint small mt-1">ゴミ箱の送信は一覧・集計に含まれません。完全に削除するまで添付ファイルも残ります。</p>
+{% endif %}
 {% endblock %}

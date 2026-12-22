@@ -1,149 +1,175 @@
 {% extends "base.html" %}
-{% block title %}Submission Detail{% endblock %}
+{% from "_macros.html" import status_badge %}
+{% block title %}受信 #{{ sub.id }}{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">Submission Details #{{ sub.id }}</h1>
-    <div class="btn-toolbar mb-2 mb-md-0">
-        <form action="/submissions/{{ sub.id }}/resend" method="POST" class="me-2">{{ csrf_input() }}
-            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-send me-1"></i> Resend Notification
-            </button>
-        </form>
-        <a href="/submissions" class="btn btn-sm btn-outline-primary">Back to List</a>
+{% set s = data | summarize %}
+<div class="breadcrumb">
+    <a href="/submissions">受信一覧</a> {{ icon('chevron-right', 12) }}
+    <a href="/submissions?form_id={{ sub.form.form_id | urlencode }}">{{ sub.form.name }}</a> {{ icon('chevron-right', 12) }}
+    <span>#{{ sub.id }}</span>
+</div>
+<div class="page-header">
+    <div class="grow">
+        <h1 class="flex">{{ s.title }} {{ status_badge(sub.status) }}</h1>
+        <p class="sub">{{ sub.created_at | dt('full') }} に受信 ・ {{ sub.form.name }}</p>
+    </div>
+    <div class="page-actions">
+        {% if reply_to %}
+        <a href="mailto:{{ reply_to }}" class="btn btn-primary">{{ icon('reply') }} 返信する</a>
+        {% endif %}
+        <a href="{{ '/submissions/%d' % newer_id if newer_id else '#' }}" class="btn btn-icon{% if not newer_id %} disabled{% endif %}"
+           {% if not newer_id %}aria-disabled="true" tabindex="-1"{% endif %} title="新しい受信へ">{{ icon('chevron-left', 18, '新しい受信へ') }}</a>
+        <a href="{{ '/submissions/%d' % older_id if older_id else '#' }}" class="btn btn-icon{% if not older_id %} disabled{% endif %}"
+           {% if not older_id %}aria-disabled="true" tabindex="-1"{% endif %} title="古い受信へ">{{ icon('chevron-right', 18, '古い受信へ') }}</a>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Form Data</h5>
-            </div>
-            <div class="card-body">
-                <table class="table table-bordered">
-                    {% for key, val in data.items() %}
-                    <tr>
-                        <th class="bg-light" style="width: 200px;">{{ key }}</th>
-                        <td style="white-space: pre-wrap;">{{ val or '' }}</td>
-                    </tr>
-                    {% endfor %}
-                </table>
-            </div>
-        </div>
+{% if sub.is_deleted %}
+<div class="alert alert-warning" role="status">
+    {{ icon('trash') }}
+    <span class="grow">この送信はゴミ箱にあります。</span>
+    <form action="/submissions/{{ sub.id }}/restore" method="POST" class="inline">{{ csrf_input() }}
+        <button type="submit" class="btn btn-sm">{{ icon('restore', 15) }} 元に戻す</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+    <div class="stack">
+        <section class="card">
+            <div class="card-header"><h2>送信内容</h2><span class="faint small">{{ data | length }} 項目</span></div>
+            <dl class="kv">
+                {% for key, val in data.items() %}
+                <div>
+                    <dt>{{ key }}</dt>
+                    <dd>{% if val and key in email_keys and '@' in val %}<a href="mailto:{{ val }}">{{ val }}</a>{% else %}{{ val if val else '' }}{% if not val %}<span class="faint">（空欄）</span>{% endif %}{% endif %}</dd>
+                </div>
+                {% else %}
+                <div><dd class="faint">項目がありません</dd></div>
+                {% endfor %}
+            </dl>
+        </section>
 
         {% if attachments %}
-        <div class="card mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Attachments</h5>
-            </div>
-            <div class="card-body">
-                <div class="list-group">
-                    {% for att in attachments %}
-                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-file-earmark me-2"></i>
-                            {{ att.original_name }} ({{ (att.size / 1024) | round(1) }} KB)
+        <section class="card">
+            <div class="card-header"><h2>{{ icon('paperclip') }} 添付ファイル</h2></div>
+            <ul class="list">
+                {% for att in attachments %}
+                <li class="list-row">
+                    <div class="file grow">
+                        <span class="file-icon">{{ icon('file-text') }}</span>
+                        <div class="grow">
+                            <div class="file-name">{{ att.original_name }}</div>
+                            <div class="file-size">{{ att.size | filesize }}</div>
                         </div>
-                        <a href="/uploads/{{ att.filename }}" class="btn btn-sm btn-primary">Download</a>
                     </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
+                    <a href="/uploads/{{ att.filename }}" class="btn btn-sm">{{ icon('download', 15) }} ダウンロード</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
         {% endif %}
 
-        <div class="card mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Email Logs</h5>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Sent At</th>
-                            <th>Recipient</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for log in mail_logs %}
-                        <tr>
-                            <td>{{ log.sent_at.strftime('%Y-%m-%d %H:%M') }}</td>
-                            <td>{{ log.recipient }}</td>
-                            <td>
-                                <span class="badge {% if log.status == 'success' %}bg-success{% else %}bg-danger{% endif %}">
-                                    {{ log.status }}
-                                </span>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">CRM / Status</h5>
-            </div>
-            <div class="card-body">
-                <form action="/submissions/{{ sub.id }}/status" method="POST">{{ csrf_input() }}
-                    <div class="mb-3">
-                        <label class="form-label">Status</label>
-                        <select name="status" class="form-select">
-                            <option value="new" {{ 'selected' if sub.status == 'new' else '' }}>New</option>
-                            <option value="in_progress" {{ 'selected' if sub.status == 'in_progress' else '' }}>In Progress</option>
-                            <option value="completed" {{ 'selected' if sub.status == 'completed' else '' }}>Completed</option>
-                            <option value="spam" {{ 'selected' if sub.status == 'spam' else '' }}>Spam</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Internal Note</label>
-                        <textarea name="note" class="form-control" rows="3" placeholder="Add a note..."></textarea>
-                    </div>
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" name="notify_change" class="form-check-input" id="notifyChange">
-                        <label class="form-check-label" for="notifyChange">Notify by Email (if changed)</label>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Update Status</button>
+        <section class="card">
+            <div class="card-header">
+                <h2>{{ icon('mail') }} メールの送信記録</h2>
+                <form action="/submissions/{{ sub.id }}/resend" method="POST" class="inline"
+                      data-confirm="通知メールを {{ sub.form.notify_email }} に再送します。よろしいですか？">{{ csrf_input() }}
+                    <button type="submit" class="btn btn-sm">{{ icon('send', 15) }} 通知を再送</button>
                 </form>
             </div>
-        </div>
-
-        <div class="card mb-4">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">System Info</h5>
-            </div>
-            <div class="card-body small">
-                <p class="mb-1"><strong>Submitted:</strong> {{ sub.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
-                <p class="mb-1"><strong>IP:</strong> {{ sub.ip_address }}</p>
-                <p class="mb-1"><strong>UA:</strong> {{ sub.user_agent }}</p>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Status History</h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="list-group list-group-flush">
-                    {% for h in history %}
-                    <div class="list-group-item p-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>{{ h.created_at.strftime('%m-%d %H:%M') }}</span>
-                            <span>{{ h.created_by.username if h.created_by else 'System' }}</span>
+            {% if mail_logs %}
+            <ul class="list">
+                {% for log in mail_logs %}
+                <li>
+                    <div class="list-row">
+                        <div class="grow">
+                            <div class="truncate"><strong>{{ log.subject }}</strong></div>
+                            <div class="sub-meta"><span>宛先: {{ log.recipient }}</span><span>{{ log.sent_at | dt }}</span></div>
                         </div>
-                        <div><strong>{{ h.old_status }}</strong> &rarr; <strong>{{ h.new_status }}</strong></div>
-                        {% if h.note %}
-                        <div class="small mt-1 text-secondary italic">{{ h.note }}</div>
-                        {% endif %}
+                        {% if log.status == 'success' %}<span class="badge badge-completed">送信済み</span>{% else %}<span class="badge badge-spam">失敗</span>{% endif %}
                     </div>
+                    {% if log.error_message %}<div class="small mt-1 faint">エラー: {{ log.error_message }}</div>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="card-body faint">メールはまだ送信されていません。</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="stack">
+        <section class="card">
+            <div class="card-header"><h2>対応状況</h2></div>
+            <form action="/submissions/{{ sub.id }}/status" method="POST" class="card-body">{{ csrf_input() }}
+                <fieldset class="segmented mb-2" aria-label="ステータス">
+                    {% for st in statuses %}
+                    <input type="radio" name="status" id="st-{{ st }}" value="{{ st }}" {% if sub.status == st %}checked{% endif %}>
+                    <label for="st-{{ st }}">{{ STATUS_LABELS[st] }}</label>
                     {% endfor %}
+                </fieldset>
+                <div class="field">
+                    <label for="note">メモ <span class="faint small">（社内用・任意）</span></label>
+                    <textarea class="textarea" id="note" name="note" rows="3" placeholder="対応内容や引き継ぎ事項など"></textarea>
                 </div>
+                <label class="check">
+                    <input type="checkbox" name="notify_change">
+                    <span>変更内容を通知先にメールする
+                        <span class="help">{{ sub.form.notify_email or '通知先が設定されていません' }}</span></span>
+                </label>
+                <button type="submit" class="btn btn-primary btn-block">保存</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="card-header"><h2>対応履歴</h2></div>
+            <div class="card-body">
+                {% if history %}
+                <ul class="timeline">
+                    {% for h in history %}
+                    <li>
+                        <div class="when">{{ h.created_at | dt('full') }} ・ {{ h.created_by.username if h.created_by else 'システム' }}</div>
+                        <div>
+                            {% if h.old_status != h.new_status %}
+                            {{ STATUS_LABELS.get(h.old_status, h.old_status) }} → <strong>{{ STATUS_LABELS.get(h.new_status, h.new_status) }}</strong>
+                            {% else %}メモを追加{% endif %}
+                        </div>
+                        {% if h.note %}<div class="note">{{ h.note }}</div>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="faint mb-0">まだ履歴はありません。</p>
+                {% endif %}
             </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header"><h2>送信元の情報</h2></div>
+            <div class="card-body">
+                <dl class="meta">
+                    <div><dt>受付番号</dt><dd>#{{ sub.id }}</dd></div>
+                    <div><dt>フォーム</dt><dd><code>{{ sub.form.form_id }}</code></dd></div>
+                    <div><dt>IP アドレス</dt><dd class="mono">{{ sub.ip_address }}</dd></div>
+                    <div><dt>ブラウザ</dt><dd class="small">{{ sub.user_agent or '—' }}</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        {% if not sub.is_deleted %}
+        <div class="flex">
+            {% if sub.status != 'spam' %}
+            <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" class="inline">{{ csrf_input() }}
+                <input type="hidden" name="return_to" value="/submissions/{{ sub.id }}">
+                <button type="submit" class="btn btn-sm">{{ icon('slash', 15) }} スパムにする</button>
+            </form>
+            {% endif %}
+            <form action="/submissions/{{ sub.id }}/delete" method="POST" class="inline">{{ csrf_input() }}
+                <button type="submit" class="btn btn-sm btn-danger">{{ icon('trash', 15) }} ゴミ箱へ</button>
+            </form>
         </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

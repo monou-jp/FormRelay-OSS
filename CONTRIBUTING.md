@@ -46,6 +46,8 @@ python -m pytest tests/test_api.py     # ファイルを指定
 - 実行に必要なライブラリは最小限に保ちます（共用サーバーの CGI でも動かすため）。新しい依存を追加する場合は Issue で相談してください。
 - CGI では標準出力がそのまま HTTP 応答になるため、アプリのコードでは `print` を使わず `logging` を使ってください（`manage.py` は例外）。
 - 送信内容は信用できないデータとして扱い、表示・メール・ログに出すときは必ずエスケープまたは除去してください。
+- 管理画面には Content-Security-Policy をかけているため、テンプレートに `<script>`・`<style>`・`style="..."`・`onclick` などのインライン記述は使えません。スタイルは `app/static/css/app.css`、動きは `app/static/js/app.js` に書いてください（`tests/test_ui.py` で確認しています）。
+- 外部の CDN は使わないでください（オフラインの環境や CSP のため）。
 - コメント・ドキュメントは日本語で書いています。
 
 ## ライセンス

@@ -32,7 +32,7 @@ Web サイトのフォームから FormRelay へ送信するための仕様で�
 | 項目名 | 説明 |
 | --- | --- |
 | `form_id` | フォームの ID（`/api/form` を使う場合は必須） |
-| `_next` | 送信成功後のリダイレクト先 URL。管理画面の Success URL より優先。**許可ドメイン・送信元サイト・Success URL と同じサイトの URL だけ** が使われ、それ以外は無視（オープンリダイレクト対策） |
+| `_next` | 送信成功後のリダイレクト先 URL。フォーム設定の「完了ページの URL」より優先。**許可ドメイン・送信元サイト・完了ページと同じサイトの URL だけ** が使われ、それ以外は無視（オープンリダイレクト対策） |
 | `_honeypot` | スパム対策用の隠し項目。値が入っていたらスパムとして扱う |
 | `g-recaptcha-response` | reCAPTCHA のトークン（`RECAPTCHA_ENABLED = True` の場合は必須） |
 
@@ -68,7 +68,7 @@ Web サイトのフォームから FormRelay へ送信するための仕様で�
 
 | 送信のしかた | 成功時 | エラー時 |
 | --- | --- | --- |
-| HTML フォーム（ブラウザ） | `_next` か Success URL があれば **303 リダイレクト**。無ければ FormRelay の完了ページ | 入力チェック・reCAPTCHA のエラーで Cancel/Error URL があれば `?error=メッセージ` を付けて **303 リダイレクト**。それ以外は FormRelay のエラーページ |
+| HTML フォーム（ブラウザ） | `_next` か「完了ページの URL」があれば **303 リダイレクト**。無ければ FormRelay の完了ページ | 入力チェック・reCAPTCHA のエラーで「エラー時のページの URL」があれば `?error=メッセージ` を付けて **303 リダイレクト**。それ以外は FormRelay のエラーページ |
 | `Accept: application/json`、`X-Requested-With: XMLHttpRequest`、または JSON で送信 | `200` と JSON | ステータスコードと JSON |
 
 JSON の例:
@@ -87,9 +87,9 @@ JSON の例:
 | --- | --- | --- |
 | 400 | `form_id is required` | form_id が無い |
 | 400 | `Invalid JSON body` | JSON が壊れている、またはオブジェクトでない |
-| 400 | `Field '...' is required` など | フォームの入力チェック（Validation Rules）に合わない |
+| 400 | `Field '...' is required` など | フォームの入力チェックに合わない |
 | 400 | `reCAPTCHA verification failed` | reCAPTCHA の検証に失敗 |
-| 403 | `Domain not allowed` | 送信元サイトが Allowed Domains に無い |
+| 403 | `Domain not allowed` | 送信元サイトが「送信を許可するサイト」に無い |
 | 403 | `Forbidden IP` | `IP_BLACKLIST` に含まれる |
 | 403 | `Bot detected or UA missing` | `UA_CHECK_ENABLED` が有効で、User-Agent がボットらしい |
 | 404 | `Form configuration not found or inactive` | form_id が存在しない、または無効 |
@@ -100,7 +100,7 @@ JSON の例:
 
 ## 送信元ドメインの確認（Allowed Domains）
 
-フォーム設定の Allowed Domains に、送信を受け付けるサイトをカンマ区切りで書きます。
+フォーム設定の「送信を許可するサイト」に、送信を受け付けるサイトをカンマ区切りで書きます。
 
 | 書き方 | 意味 |
 | --- | --- |
@@ -112,23 +112,21 @@ JSON の例:
 ブラウザが付ける `Origin` ヘッダー（無ければ `Referer`）で判定します。
 ドメインを指定した場合、どちらのヘッダーも無い送信（curl やサーバー間通信など）は拒否されます。
 
-## 入力チェック（Validation Rules）
+## 入力チェック
 
-フォーム設定の Validation Rules に JSON で書きます。
+フォーム設定の「入力チェック」で設定します。項目名は HTML の `name` 属性の値です。
+
+| 設定 | 書き方の例 | 内容 |
+| --- | --- | --- |
+| 必須の項目 | `name, email, message` | 空ではいけない項目（カンマ区切り） |
+| メールアドレス形式の項目 | `email` | メールアドレスの形式でなければいけない項目（空は OK。必須にするなら「必須の項目」にも書く） |
+| 文字数の上限 | `message=2000`（1 行に 1 つ） | 項目ごとの最大文字数 |
+
+内部では次のような JSON として保存されます（`FormConfig.validation_rules`）。
 
 ```json
-{
-  "required": ["name", "email", "message"],
-  "email": ["email"],
-  "max_length": {"message": 2000, "name": 100}
-}
+{"required": ["name", "email", "message"], "email": ["email"], "max_length": {"message": 2000}}
 ```
-
-| キー | 内容 |
-| --- | --- |
-| `required` | 空ではいけない項目のリスト |
-| `email` | メールアドレスの形式でなければいけない項目のリスト（空は OK。必須にするなら `required` にも書く） |
-| `max_length` | 項目ごとの最大文字数 |
 
 ## 添付ファイル
 
@@ -137,7 +135,7 @@ JSON の例:
 
 ## 通知メールのテンプレート
 
-### 件名（Email Subject Template）
+### 件名
 
 `{項目名}` で送信内容を差し込めます。`{form_name}` はフォームの表示名です。存在しない項目は空になります。
 
@@ -161,13 +159,13 @@ JSON の例:
 
 ## 送信者への自動返信
 
-フォーム設定の **Auto-reply to Submitter** を有効にすると、送信者が入力したメールアドレスへ確認メール（テキスト形式）を送ります。
+フォーム設定の「自動返信」で **自動返信メールを送る** をオンにすると、送信者が入力したメールアドレスへ確認メール（テキスト形式）を送ります。
 
 | 設定 | 説明 |
 | --- | --- |
-| Email field name | 送信者のメールアドレスが入る項目名（既定 `email`） |
-| Auto-reply subject | 件名。`{項目名}`・`{form_name}` が使える |
-| Auto-reply body | 本文（テキスト）。`{項目名}`・`{form_name}`・`{submission_id}`・`{all_fields}`（全項目を「項目名: 値」で並べたもの）が使える |
+| 宛先にする項目 | 送信者のメールアドレスが入る項目名（既定 `email`） |
+| 件名 | `{項目名}`・`{form_name}` が使える |
+| 本文（テキスト） | `{項目名}`・`{form_name}`・`{submission_id}`・`{all_fields}`（全項目を「項目名: 値」で並べたもの）が使える |
 
 ```
 {name} 様

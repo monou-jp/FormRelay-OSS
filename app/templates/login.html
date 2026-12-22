@@ -1,27 +1,43 @@
-{% extends "base.html" %}
-{% block title %}Login{% endblock %}
-{% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-4">
+<!DOCTYPE html>
+<html lang="ja" class="no-js">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>ログイン - FormRelay</title>
+    <link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
+    <link rel="icon" href="/static/favicon.svg?v={{ version }}" type="image/svg+xml">
+</head>
+<body>
+<main class="auth">
+    <div class="auth-card">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormRelay</div>
         <div class="card">
-            <div class="card-body p-5">
-                <h3 class="text-center mb-4">FormRelay Login</h3>
+            <div class="card-body">
+                <h1>管理画面にログイン</h1>
                 {% if error %}
-                <div class="alert alert-danger">{{ error }}</div>
+                <div class="alert alert-error" role="alert">{{ icon('alert') }}<span>{{ error }}</span></div>
+                {% elif flash %}
+                <div class="alert alert-{{ flash.kind }}" role="status">{{ icon('info') }}<span>{{ flash.message }}</span></div>
                 {% endif %}
-                <form method="POST">
-                    <div class="mb-3">
-                        <label class="form-label">Username</label>
-                        <input type="text" name="username" class="form-control" required>
+                <form method="POST" action="/login">
+                    <div class="field">
+                        <label for="username">ユーザー名</label>
+                        <input class="input" type="text" id="username" name="username" value="{{ username or '' }}"
+                               autocomplete="username" autocapitalize="none" required {% if not username %}autofocus{% endif %}>
                     </div>
-                    <div class="mb-4">
-                        <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" required>
+                    <div class="field">
+                        <label for="password">パスワード</label>
+                        <input class="input" type="password" id="password" name="password"
+                               autocomplete="current-password" required {% if username %}autofocus{% endif %}>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 py-2">Login</button>
+                    <button type="submit" class="btn btn-primary btn-block">ログイン</button>
                 </form>
             </div>
         </div>
+        <p class="auth-foot">パスワードを忘れた場合は、サーバー上で<br><code>python manage.py reset-password ユーザー名</code> を実行してください。</p>
     </div>
-</div>
-{% endblock %}
+</main>
+<script src="/static/js/app.js?v={{ version }}"></script>
+</body>
+</html>

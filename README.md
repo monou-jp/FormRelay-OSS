@@ -11,6 +11,8 @@ Python と SQLite だけで動くので、共用レンタルサーバー（CGI�
 - 製品サイト: <https://monou-jp.github.io/FormRelay-OSS/>
 - ドキュメント: [docs/](docs/)
 
+![受信一覧の画面](docs/images/submissions.png)
+
 ## 主な機能
 
 **フォーム受信**
@@ -31,10 +33,12 @@ Python と SQLite だけで動くので、共用レンタルサーバー（CGI�
 - 送信元ドメインの制限（Origin / Referer）、オープンリダイレクト対策
 
 **管理画面（CRM）**
-- ダッシュボード（件数・直近 7 日のグラフ）
-- 送信データの検索・絞り込み・ステータス管理（未対応 / 対応中 / 完了 / スパム）・社内メモ・履歴
-- CSV 出力（Excel 対応）、一括操作
-- ユーザー管理（admin / user の 2 権限）
+- 日本語の管理画面。スマートフォン・ダークモードに対応し、外部の CDN に頼らず動作
+- ダッシュボード（未対応の件数・直近 14 日のグラフ・フォーム別の件数）
+- 受信一覧: ステータス別のタブ、全文検索、本文のプレビュー、一括操作、ゴミ箱（復元・完全削除）、CSV 出力（Excel 対応）
+- 受信の詳細: ワンクリック返信、対応状況とメモ、対応履歴、メールの送信記録と再送
+- フォーム設定: 埋め込みコードのコピー、入力チェック・自動返信を画面で設定
+- ユーザー管理（管理者 / 一般の 2 権限）
 
 **運用**
 - 管理コマンド（ユーザー作成・パスワード再設定・テストメール・バックアップ・データの完全削除など）
@@ -66,6 +70,16 @@ docker compose up --build
 ```
 
 詳しい手順は **[クイックスタート](docs/getting-started.md)** を参照してください。
+
+## 画面
+
+| ダッシュボード | 受信の詳細 |
+| --- | --- |
+| ![ダッシュボード](docs/images/dashboard.png) | ![受信の詳細](docs/images/submission-detail.png) |
+| **フォームの設定（埋め込みコード）** | **ダークモード** |
+| ![フォームの設定](docs/images/form-settings.png) | ![ダークモード](docs/images/submissions-dark.png) |
+
+画面ごとの説明は [管理画面の使い方](docs/admin-guide.md) を参照してください。
 
 ## フォームへの組み込み
 
@@ -110,6 +124,7 @@ FormRelay/
 │   ├── models/             DB モデル（Peewee）
 │   ├── routes/             フォーム受信 API・管理画面
 │   ├── templates/          管理画面の HTML（Jinja2）
+│   ├── static/             管理画面の CSS・JavaScript（外部 CDN 不要）
 │   ├── utils/              認証・メール・スパム対策・バックアップなど
 │   ├── migrations.py       DB マイグレーション
 │   ├── maintenance.py      スパム再判定・データの完全削除
@@ -133,7 +148,7 @@ Selenium の E2E テストは selenium と Chrome がある場合だけ実行さ
 
 ## 技術スタック
 
-Python 3.10+ / [Bottle](https://bottlepy.org/) / [Peewee](https://docs.peewee-orm.com/) + SQLite / [Jinja2](https://jinja.palletsprojects.com/) / [itsdangerous](https://itsdangerous.palletsprojects.com/) / Bootstrap 5（管理画面）
+Python 3.10+ / [Bottle](https://bottlepy.org/) / [Peewee](https://docs.peewee-orm.com/) + SQLite / [Jinja2](https://jinja.palletsprojects.com/) / [itsdangerous](https://itsdangerous.palletsprojects.com/) / 管理画面は素の CSS・JavaScript（フレームワーク・CDN なし）。アイコンは [Feather Icons](https://feathericons.com/)（MIT）をもとにしています
 
 ## ライセンス
 

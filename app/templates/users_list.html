@@ -1,111 +1,101 @@
 {% extends "base.html" %}
-{% block title %}User Management{% endblock %}
+{% block title %}ユーザー{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">User Management</h1>
+<div class="page-header">
+    <div>
+        <h1>ユーザー</h1>
+        <p class="sub">管理画面にログインできる人を管理します。</p>
+    </div>
 </div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Username</th>
-                            <th>Role</th>
-                            <th>Active</th>
-                            <th>Created</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for u in users %}
-                        <tr>
-                            <td><strong>{{ u.username }}</strong></td>
-                            <td>
-                                {% if u.id == user.id %}
-                                <span class="badge bg-secondary">{{ u.role }}</span> <small class="text-muted">(you)</small>
-                                {% else %}
-                                <form action="/users/{{ u.id }}/role" method="POST" class="d-flex gap-1">{{ csrf_input() }}
-                                    <select name="role" class="form-select form-select-sm" style="width:auto">
-                                        <option value="user" {% if u.role == 'user' %}selected{% endif %}>user</option>
-                                        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>admin</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Change role"><i class="bi bi-check2"></i></button>
+<div class="grid grid-2">
+    <section class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>ユーザー</th><th>権限</th><th>状態</th><th class="right">操作</th></tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>
+                            <div class="flex">
+                                <span class="avatar" aria-hidden="true">{{ u.username[:1] | upper }}</span>
+                                <div>
+                                    <strong>{{ u.username }}</strong>{% if u.id == user.id %} <span class="faint small">（自分）</span>{% endif %}
+                                    <div class="faint small">{{ u.created_at.strftime('%Y/%m/%d') }} に作成{% if u.must_change_password %} ・ パスワード変更待ち{% endif %}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if u.id == user.id %}
+                            {{ ROLE_LABELS.get(u.role, u.role) }}
+                            {% else %}
+                            <form action="/users/{{ u.id }}/role" method="POST" class="inline">{{ csrf_input() }}
+                                <label for="role-{{ u.id }}" class="visually-hidden">{{ u.username }} の権限</label>
+                                <select class="select select-sm" id="role-{{ u.id }}" name="role" data-autosubmit>
+                                    <option value="user" {% if u.role == 'user' %}selected{% endif %}>一般</option>
+                                    <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>管理者</option>
+                                </select>
+                                <noscript><button type="submit" class="btn btn-sm">変更</button></noscript>
+                            </form>
+                            {% endif %}
+                        </td>
+                        <td>{% if u.is_active %}<span class="badge badge-on">有効</span>{% else %}<span class="badge badge-off">無効</span>{% endif %}</td>
+                        <td class="right">
+                            <div class="flex end">
+                                <details class="popover">
+                                    <summary class="btn btn-sm">{{ icon('key', 15) }} パスワード</summary>
+                                    <div class="popover-body">
+                                        <form action="/users/{{ u.id }}/reset_password" method="POST">{{ csrf_input() }}
+                                            <div class="field">
+                                                <label for="pw-{{ u.id }}">新しいパスワード</label>
+                                                <input class="input" type="password" id="pw-{{ u.id }}" name="new_password" required minlength="8" autocomplete="new-password">
+                                                <span class="help">{% if u.id == user.id %}自分のパスワードを変更します。{% else %}次のログイン時に、本人に変更してもらいます。{% endif %}</span>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary btn-sm btn-block">設定する</button>
+                                        </form>
+                                    </div>
+                                </details>
+                                {% if u.id != user.id %}
+                                <form action="/users/{{ u.id }}/toggle" method="POST" class="inline">{{ csrf_input() }}
+                                    {% if u.is_active %}
+                                    <button type="submit" class="btn btn-sm btn-ghost" data-confirm="{{ u.username }} を無効にします。ログインできなくなります。よろしいですか？">無効にする</button>
+                                    {% else %}
+                                    <button type="submit" class="btn btn-sm btn-ghost">有効にする</button>
+                                    {% endif %}
                                 </form>
                                 {% endif %}
-                                {% if not u.is_active %}<span class="badge bg-warning text-dark mt-1">inactive</span>{% endif %}
-                            </td>
-                            <td>
-                                <div class="btn-group">
-                                    <form action="/users/{{ u.id }}/toggle" method="POST" class="d-inline">{{ csrf_input() }}
-                                        <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}">
-                                            <i class="bi bi-power"></i>
-                                        </button>
-                                    </form>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#resetModal{{ u.id }}" title="Reset Password">
-                                        <i class="bi bi-key"></i>
-                                    </button>
-                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-                                <!-- Reset Password Modal -->
-                                <div class="modal fade" id="resetModal{{ u.id }}" tabindex="-1" aria-hidden="true">
-                                    <div class="modal-dialog">
-                                        <div class="modal-content">
-                                            <form action="/users/{{ u.id }}/reset_password" method="POST">{{ csrf_input() }}
-                                                <div class="modal-header">
-                                                    <h5 class="modal-title">Reset Password for {{ u.username }}</h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <div class="mb-3">
-                                                        <label class="form-label">New Password</label>
-                                                        <input type="password" name="new_password" class="form-control" required minlength="8">
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                                    <button type="submit" class="btn btn-primary">Reset Password</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>{{ u.created_at.strftime('%Y-%m-%d') }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+    <section class="card">
+        <div class="card-header"><h2>{{ icon('plus') }} ユーザーを追加</h2></div>
+        <form action="/users/add" method="POST" class="card-body">{{ csrf_input() }}
+            <div class="field">
+                <label for="new-username">ユーザー名<span class="req">*</span></label>
+                <input class="input" type="text" id="new-username" name="username" required autocomplete="off" autocapitalize="none">
             </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Add New User</h5>
+            <div class="field">
+                <label for="new-password">初期パスワード<span class="req">*</span></label>
+                <input class="input" type="password" id="new-password" name="password" required minlength="8" autocomplete="new-password">
+                <span class="help">8 文字以上。初回ログイン時に本人に変更してもらいます。</span>
             </div>
-            <div class="card-body">
-                <form action="/users/add" method="POST">{{ csrf_input() }}
-                    <div class="mb-3">
-                        <label class="form-label">Username</label>
-                        <input type="text" name="username" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" required minlength="8" autocomplete="new-password">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Role</label>
-                        <select name="role" class="form-select">
-                            <option value="user">User (Standard)</option>
-                            <option value="admin">Admin (Full Access)</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Add User</button>
-                </form>
+            <div class="field">
+                <label for="new-role">権限</label>
+                <select class="select" id="new-role" name="role">
+                    <option value="user">一般（受信の閲覧・対応）</option>
+                    <option value="admin">管理者（すべての操作）</option>
+                </select>
             </div>
-        </div>
-    </div>
+            <button type="submit" class="btn btn-primary btn-block">追加する</button>
+        </form>
+    </section>
 </div>
 {% endblock %}

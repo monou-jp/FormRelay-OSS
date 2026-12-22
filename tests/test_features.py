@@ -210,7 +210,7 @@ class TestAdminFeatures(_DbTestCase):
             'csrf_token': self.csrf, 'form_id': 'f3', 'name': 'Form 3', 'notify_email': 'a@example.com',
             'enable_email_notification': 'on', 'autoreply_enabled': 'on', 'autoreply_body': '  '})
         self.assertEqual(res.status_int, 200)
-        self.assertIn('Auto-reply body is required', res.text)
+        self.assertIn('自動返信の本文を入力してください', res.text)
 
     def test_page_window(self):
         self.assertEqual(_page_window(1, 3), [1, 2, 3])

@@ -87,7 +87,7 @@ SMTP_PASSWORD = 'SMTPパスワード'
 | `RECAPTCHA_ENABLED` | `False` | reCAPTCHA v2 の検証を行う（**全フォーム共通**） |
 | `RECAPTCHA_SITE_KEY` | 空 | reCAPTCHA のサイトキー（フォーム側の HTML で使う） |
 | `RECAPTCHA_SECRET_KEY` | 空 | reCAPTCHA のシークレットキー |
-| `SPAM_CHECK_MIN_JP_CHARS` | `3` | 「Require Japanese」を有効にしたフォームで、日本語（ひらがな・カタカナ・漢字）がこの文字数未満ならスパム扱い |
+| `SPAM_CHECK_MIN_JP_CHARS` | `3` | 「日本語を含まない送信をスパムとして扱う」を有効にしたフォームで、日本語（ひらがな・カタカナ・漢字）がこの文字数未満ならスパム扱い |
 | `SPAM_CHECK_MAX_URLS` | `3` | 送信内容に含まれる URL がこの数を超えたらスパム扱い |
 | `SPAM_CHECK_NG_WORDS` | `['casino', 'viagra', …]` | これらの語を含む送信をスパム扱い（大文字小文字は区別しない） |
 

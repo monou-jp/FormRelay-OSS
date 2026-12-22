@@ -1,170 +1,136 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% from "_macros.html" import status_badge %}
+{% block title %}ダッシュボード{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">Dashboard</h1>
+<div class="page-header">
+    <div>
+        <h1>ダッシュボード</h1>
+        <p class="sub">{{ user.username }} さん、こんにちは。</p>
+    </div>
+    {% if new_count %}
+    <div class="page-actions">
+        <a href="/submissions?status=new" class="btn btn-primary">{{ icon('inbox') }} 未対応の {{ new_count }} 件を見る</a>
+    </div>
+    {% endif %}
 </div>
 
-<div class="row">
-    <div class="col-md-3 mb-4">
-        <div class="card bg-primary text-white h-100">
-            <div class="card-body">
-                <h6 class="card-title">Today's Submissions</h6>
-                <h2 class="display-4">{{ today_count }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 mb-4">
-        <div class="card bg-success text-white h-100">
-            <div class="card-body">
-                <h6 class="card-title">Total Submissions</h6>
-                <h2 class="display-4">{{ total_count }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 mb-4">
-        <a href="/submissions?status=new" class="text-decoration-none">
-        <div class="card bg-warning text-dark h-100">
-            <div class="card-body">
-                <h6 class="card-title">Open (New / In Progress)</h6>
-                <h2 class="display-4">{{ open_count }}</h2>
-            </div>
-        </div>
-        </a>
-    </div>
-    <div class="col-md-3 mb-4">
-        <a href="/submissions?status=spam" class="text-decoration-none">
-        <div class="card bg-light text-secondary h-100">
-            <div class="card-body">
-                <h6 class="card-title">Spam Blocked Today</h6>
-                <h2 class="display-4">{{ spam_today }}</h2>
-            </div>
-        </div>
-        </a>
+{% if not form_stats %}
+<div class="card mb-2">
+    <div class="card-header"><h2>{{ icon('info') }} はじめに</h2></div>
+    <div class="card-body">
+        <p>FormRelay へようこそ。次の手順でフォームの受付を始められます。</p>
+        <ol class="mb-0">
+            <li>{% if user.role == 'admin' %}<a href="/forms/new">フォームを作成</a>{% else %}管理者にフォームの作成を依頼{% endif %}して、通知先のメールアドレスと送信を許可するサイトを設定します。</li>
+            <li>フォームの設定画面に表示される「埋め込みコード」を、Web サイトのフォームに貼り付けます。</li>
+            <li>送信された内容はこの管理画面の「受信一覧」に届き、通知メールが送られます。</li>
+        </ol>
     </div>
 </div>
+{% endif %}
 
-<div class="row">
-    <div class="col-md-8 mb-4">
-        <div class="card h-100">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Submission Trends (Last 7 Days)</h5>
-            </div>
-            <div class="card-body">
-                <canvas id="submissionChart" width="400" height="200"></canvas>
-            </div>
-        </div>
+<div class="grid grid-4 mb-2">
+    <a class="card stat highlight" href="/submissions?status=new">
+        <div class="stat-label">{{ icon('inbox', 15) }} 未対応</div>
+        <div class="stat-value">{{ new_count }}</div>
+        <div class="stat-note">対応中 {{ in_progress_count }} 件</div>
+    </a>
+    <div class="card stat">
+        <div class="stat-label">{{ icon('clock', 15) }} 今日の受信</div>
+        <div class="stat-value">{{ today_count }}</div>
+        <div class="stat-note">昨日 {{ yesterday_count }} 件</div>
     </div>
-    <div class="col-md-4 mb-4">
-        <div class="card h-100">
-            <div class="card-header bg-white">
-                <h5 class="card-title mb-0">Submissions by Form</h5>
-            </div>
+    <div class="card stat">
+        <div class="stat-label">{{ icon('file-text', 15) }} 直近 7 日間</div>
+        <div class="stat-value">{{ week_count }}</div>
+        <div class="stat-note">累計 {{ total_count }} 件</div>
+    </div>
+    <a class="card stat" href="/submissions?status=spam">
+        <div class="stat-label">{{ icon('shield', 15) }} 今日ブロックしたスパム</div>
+        <div class="stat-value">{{ spam_today }}</div>
+        <div class="stat-note">スパムの一覧を見る</div>
+    </a>
+</div>
+
+<div class="grid grid-2">
+    <div class="stack">
+        <section class="card">
+            <div class="card-header"><h2>受信件数（直近 14 日）</h2></div>
             <div class="card-body">
-                <ul class="list-group list-group-flush">
-                    {% for stat in form_stats %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        {{ stat.name }}
-                        <span class="badge bg-primary rounded-pill">{{ stat.sub_count }}</span>
-                    </li>
+                {% set max_count = (chart | map(attribute='count') | max) or 1 %}
+                {% set bar_w = 34 %}{% set gap = 12 %}{% set h = 150 %}
+                <svg class="chart" viewBox="0 0 {{ chart | length * (bar_w + gap) }} {{ h + 40 }}" role="img"
+                     aria-label="直近14日の受信件数のグラフ">
+                    <line class="grid-line" x1="0" x2="{{ chart | length * (bar_w + gap) }}" y1="{{ h + 16 }}" y2="{{ h + 16 }}"/>
+                    {% for d in chart %}
+                    {% set bh = (d.count / max_count * h) | round(1) if d.count else 2 %}
+                    {% set x = loop.index0 * (bar_w + gap) + gap / 2 %}
+                    <rect class="bar{% if not d.count %} zero{% endif %}" x="{{ x }}" y="{{ h + 16 - bh }}" width="{{ bar_w }}" height="{{ bh }}" rx="4">
+                        <title>{{ d.label }}: {{ d.count }} 件</title>
+                    </rect>
+                    {% if d.count %}<text class="val" x="{{ x + bar_w / 2 }}" y="{{ h + 10 - bh }}" text-anchor="middle">{{ d.count }}</text>{% endif %}
+                    <text class="axis" x="{{ x + bar_w / 2 }}" y="{{ h + 34 }}" text-anchor="middle">{{ d.short }}</text>
                     {% endfor %}
-                </ul>
+                </svg>
             </div>
-        </div>
-    </div>
-</div>
+        </section>
 
-<div class="card">
-    <div class="card-header bg-white">
-        <h5 class="card-title mb-0">Recent Submissions</h5>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Date</th>
-                    <th>Form</th>
-                    <th>Summary</th>
-                    <th>Status</th>
-                    <th>IP Address</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
+        <section class="card">
+            <div class="card-header">
+                <h2>最近の受信</h2>
+                <a href="/submissions" class="btn btn-sm btn-ghost">すべて見る {{ icon('chevron-right', 14) }}</a>
+            </div>
+            {% if recent_submissions %}
+            <ul class="list">
                 {% for sub in recent_submissions %}
-                <tr>
-                    <td>{{ sub.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-                    <td><span class="badge bg-secondary">{{ sub.form.name }}</span></td>
-                    <td style="max-width: 400px;">
-                        {% set data = sub.data | from_json %}
-                        {% if data.subject or data.name or data.email or data.Email or data.Name %}
-                            <strong>{{ data.subject or data.name or data.email or data.Email or data.Name }}</strong>
-                            <small class="text-muted d-block" style="white-space: pre-wrap; word-break: break-all;">
-                                {% for k, v in data.items() %}
-                                    {% if k|lower not in ['subject', 'name', 'email'] %}
-                                        <div class="mb-1"><strong>{{ k }}:</strong> {{ v }}</div>
-                                    {% endif %}
-                                {% endfor %}
-                            </small>
-                        {% else %}
-                            {{ sub.data or '' }}
-                        {% endif %}
-                    </td>
-                    <td>
-                        <span class="badge {% if sub.status == 'new' %}bg-primary{% elif sub.status == 'in_progress' %}bg-warning text-dark{% elif sub.status == 'spam' %}bg-danger{% else %}bg-success{% endif %}">
-                            {{ sub.status }}
-                        </span>
-                    </td>
-                    <td>{{ sub.ip_address }}</td>
-                    <td>
-                        <div class="btn-group">
-                            <a href="/submissions/{{ sub.id }}" class="btn btn-sm btn-outline-primary">View</a>
-                            {% if sub.status != 'spam' %}
-                            <button type="submit" form="spam-form-{{ sub.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Mark as spam?')">Spam</button>
-                            {% endif %}
+                {% set s = sub.data | summarize %}
+                <li>
+                    <div class="list-row">
+                        <div class="grow">
+                            <a class="sub-title" href="/submissions/{{ sub.id }}">{% if sub.status == 'new' %}<span class="unread-dot"></span>{% endif %}{{ s.title }}</a>
+                            <div class="sub-preview truncate">{{ s.message }}</div>
+                            <div class="sub-meta"><span class="tag">{{ sub.form.name }}</span><span>{{ sub.created_at | dt }}</span></div>
                         </div>
-                        {% if sub.status != 'spam' %}
-                        <form action="/submissions/{{ sub.id }}/mark-spam" method="POST" id="spam-form-{{ sub.id }}" style="display: none;">{{ csrf_input() }}</form>
-                        {% endif %}
-                    </td>
-                </tr>
+                        {{ status_badge(sub.status) }}
+                    </div>
+                </li>
                 {% endfor %}
-            </tbody>
-        </table>
+            </ul>
+            {% else %}
+            <div class="empty">{{ icon('inbox', 28) }}<h3>まだ受信はありません</h3><p class="mb-0">フォームから送信されると、ここに表示されます。</p></div>
+            {% endif %}
+        </section>
     </div>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>フォーム別</h2>
+            {% if user.role == 'admin' %}<a href="/forms" class="btn btn-sm btn-ghost">管理 {{ icon('chevron-right', 14) }}</a>{% endif %}
+        </div>
+        {% if form_stats %}
+        <ul class="list">
+            {% for f in form_stats %}
+            <li>
+                <div class="list-row">
+                    <div class="grow">
+                        <a href="/submissions?form_id={{ f.form_id | urlencode }}" class="sub-title">{{ f.name }}</a>
+                        <div class="sub-meta">
+                            <code>{{ f.form_id }}</code>
+                            {% if not f.is_active %}<span class="badge badge-off">停止中</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="right">
+                        <div class="nowrap"><strong>{{ f.total }}</strong> <span class="faint small">件</span></div>
+                        {% if f.new %}<a href="/submissions?form_id={{ f.form_id | urlencode }}&status=new" class="small nowrap">未対応 {{ f.new }}</a>{% endif %}
+                    </div>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty">{{ icon('file-text', 28) }}<h3>フォームがありません</h3>
+            {% if user.role == 'admin' %}<a href="/forms/new" class="btn btn-primary mt-1">{{ icon('plus') }} フォームを作成</a>{% endif %}
+        </div>
+        {% endif %}
+    </section>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
-        integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
-<script>
-    const ctx = document.getElementById('submissionChart').getContext('2d');
-    const data = {{ chart_data | tojson }};
-    const labels = data.map(d => d.date);
-    const counts = data.map(d => d.count);
-
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Submissions',
-                data: counts,
-                borderColor: '#0d6efd',
-                tension: 0.1,
-                fill: true,
-                backgroundColor: 'rgba(13, 110, 253, 0.1)'
-            }]
-        },
-        options: {
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: { stepSize: 1 }
-                }
-            }
-        }
-    });
-</script>
 {% endblock %}

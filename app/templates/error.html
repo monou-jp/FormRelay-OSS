@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ title }} - FormRelay</title>
+    <link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
+</head>
+<body>
+<main class="auth">
+    <div class="auth-card">
+        <div class="card">
+            <div class="card-body empty">
+                {{ icon('alert', 32) }}
+                <h3>{{ title }}</h3>
+                <p>{{ message }}</p>
+                <p class="faint small">エラーコード {{ code }}</p>
+                <a href="/" class="btn">{{ icon('home') }} ダッシュボードへ</a>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

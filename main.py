@@ -96,10 +96,42 @@ def healthz():
     return {'status': 'ok'}
 
 
-# 静的ファイル（app/static）
+# 静的ファイル（app/static）。URL に ?v=バージョン を付けているので長くキャッシュさせる
 @app.route('/static/<filename:path>')
 def send_static(filename):
-    return static_file(filename, root=os.path.join(config.BASE_DIR, 'app', 'static'))
+    res = static_file(filename, root=os.path.join(config.BASE_DIR, 'app', 'static'))
+    res.set_header('Cache-Control', 'public, max-age=604800')
+    res.set_header('X-Content-Type-Options', 'nosniff')
+    return res
+
+
+def _error_page(code, title, message):
+    from bottle import request, HTTPResponse
+    from app.routes.api import API_PREFIXES
+    if request.path.startswith(API_PREFIXES):
+        import json
+        return HTTPResponse(status=code, body=json.dumps({'error': title}),
+                            content_type='application/json')
+    from app.routes.admin_base import render_template, set_security_headers
+    set_security_headers()
+    return render_template('error.html', code=code, title=title, message=message)
+
+
+@app.error(404)
+def error_404(err):
+    return _error_page(404, 'ページが見つかりません', 'URL が間違っているか、ページが削除された可能性があります。')
+
+
+@app.error(405)
+def error_405(err):
+    return _error_page(405, 'この操作はできません', '画面を再読み込みしてからもう一度お試しください。')
+
+
+@app.error(500)
+def error_500(err):
+    logger.error("Internal error: %s", getattr(err, 'exception', err))
+    return _error_page(500, 'エラーが発生しました', '時間をおいてもう一度お試しください。'
+                       '解決しない場合は管理者に連絡してください（詳細はログに記録されています）。')
 
 
 setup_api_routes(app)

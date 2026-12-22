@@ -165,7 +165,7 @@ docker exec -it formrelay python manage.py create-user admin --role admin
 - [ ] 初期パスワードを変更し、`data/initial_admin_password.txt` を削除した
 - [ ] `DEBUG = False` のまま
 - [ ] `DATA_DIR`・`UPLOAD_DIR` が Web から見えない（ブラウザで `https://forms.example.com/data/app.log` などが開けないことを確認）
-- [ ] 各フォームの Allowed Domains を `*` ではなく自分のドメインにした
+- [ ] 各フォームの「送信を許可するサイト」を `*` ではなく自分のドメインにした
 - [ ] `python manage.py test-mail` でメールが届いた
 - [ ] リバースプロキシの後ろなら `TRUST_PROXY_HEADERS = True`、直接公開なら `False`
 - [ ] 自動返信を使う場合は reCAPTCHA を有効にした

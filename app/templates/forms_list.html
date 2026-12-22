@@ -1,48 +1,65 @@
 {% extends "base.html" %}
-{% block title %}Form Settings{% endblock %}
+{% block title %}フォーム{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">Form Settings</h1>
-    <a href="/forms/new" class="btn btn-primary">Add New Form</a>
-</div>
-
-<div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Name</th>
-                    <th>Form ID</th>
-                    <th>Notifications</th>
-                    <th>Domains</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for f in forms %}
-                <tr>
-                    <td><strong>{{ f.name }}</strong></td>
-                    <td><code>{{ f.form_id }}</code></td>
-                    <td>{{ f.notify_email or '' }}</td>
-                    <td><code>{{ f.allowed_domains or '*' }}</code></td>
-                    <td>
-                        {% if f.is_active %}
-                        <span class="badge bg-success">Active</span>
-                        {% else %}
-                        <span class="badge bg-danger">Inactive</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <a href="/forms/{{ f.id }}/edit" class="btn btn-sm btn-outline-primary">Edit</a>
-                        <form action="/forms/{{ f.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this form and all its submissions?');">{{ csrf_input() }}
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<div class="page-header">
+    <div>
+        <h1>フォーム</h1>
+        <p class="sub">送信を受け付けるフォームごとに、通知先やスパム対策を設定します。</p>
+    </div>
+    <div class="page-actions">
+        <a href="/forms/new" class="btn btn-primary">{{ icon('plus') }} フォームを作成</a>
     </div>
 </div>
+
+{% if forms %}
+<div class="form-cards">
+    {% for f in forms %}
+    <article class="card form-card">
+        <div class="card-body">
+            <div class="flex between">
+                <h3><a href="/forms/{{ f.id }}/edit" class="sub-title">{{ f.name }}</a></h3>
+                {% if f.is_active %}<span class="badge badge-on">受付中</span>{% else %}<span class="badge badge-off">停止中</span>{% endif %}
+            </div>
+            <div class="sub-meta"><code>{{ f.form_id }}</code></div>
+
+            <div class="counts">
+                <a href="/submissions?form_id={{ f.form_id | urlencode }}&status=new"><strong>{{ f.new_count }}</strong><span>未対応</span></a>
+                <a href="/submissions?form_id={{ f.form_id | urlencode }}"><strong>{{ f.total_count }}</strong><span>受信</span></a>
+            </div>
+
+            <dl class="meta">
+                <div><dt>通知先</dt><dd class="truncate">{% if f.enable_email_notification %}{{ f.notify_email }}{% else %}<span class="faint">通知しない</span>{% endif %}</dd></div>
+                <div><dt>許可サイト</dt><dd class="truncate">{% if (f.allowed_domains or '*') == '*' %}<span class="faint">制限なし</span>{% else %}{{ f.allowed_domains }}{% endif %}</dd></div>
+                <div><dt>自動返信</dt><dd>{{ 'あり' if f.autoreply_enabled else 'なし' }}</dd></div>
+            </dl>
+
+            <div class="copy-field mt-2">
+                <label for="ep-{{ f.id }}" class="visually-hidden">送信先 URL</label>
+                <input class="input" id="ep-{{ f.id }}" value="{{ endpoint_base }}/f/{{ f.form_id }}" readonly>
+                <button type="button" class="btn btn-sm" data-copy="ep-{{ f.id }}" title="送信先 URL をコピー">{{ icon('copy', 15) }}<span class="visually-hidden" data-copy-label>コピー</span></button>
+            </div>
+        </div>
+        <div class="card-footer flex between">
+            <a href="/forms/{{ f.id }}/edit" class="btn btn-sm">{{ icon('settings', 15) }} 設定</a>
+            <form action="/forms/{{ f.id }}/toggle" method="POST" class="inline">{{ csrf_input() }}
+                {% if f.is_active %}
+                <button type="submit" class="btn btn-sm btn-ghost" data-confirm="「{{ f.name }}」の受付を停止します。停止中の送信はエラーになります。よろしいですか？">{{ icon('power', 15) }} 受付を停止</button>
+                {% else %}
+                <button type="submit" class="btn btn-sm btn-ghost">{{ icon('power', 15) }} 受付を再開</button>
+                {% endif %}
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty">
+        {{ icon('file-text', 32) }}
+        <h3>フォームがまだありません</h3>
+        <p>フォームを作成すると、Web サイトに貼り付ける送信先 URL と埋め込みコードが発行されます。</p>
+        <a href="/forms/new" class="btn btn-primary">{{ icon('plus') }} 最初のフォームを作成</a>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

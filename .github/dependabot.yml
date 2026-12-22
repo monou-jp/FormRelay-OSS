@@ -6,6 +6,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # 共用サーバーに入っている古めのライブラリでも動くよう、最低バージョンは
+    # 互換性が無くなったとき（範囲の上限を超える新版が出たとき）だけ変える
+    versioning-strategy: increase-if-necessary
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -1,0 +1,24 @@
+# FormRelay を Apache の CGI で動かすときの .htaccess の例
+# （Xserver・ロリポップ・さくらのレンタルサーバなどの共用サーバー向け）
+#
+# 使い方: FormRelay を置いたフォルダ（サブドメインのドキュメントルート）に
+#         ".htaccess" という名前でコピーしてください。
+#         docs/deployment.md の「共用サーバー（CGI）」も参照してください。
+
+DirectoryIndex index.py
+Options -Indexes
+
+# index.py を CGI として実行する（サーバーによっては不要・または .cgi の指定が必要）
+AddHandler cgi-script .py
+
+RewriteEngine On
+
+# プログラム本体・データ・設定ファイルには直接アクセスさせない
+RewriteRule ^(app|data|uploads|tests|docs|examples|deploy|backups|\.git|\.github)(/|$) - [F,L]
+RewriteRule ^(config|config_local|config_local\.example|main|wsgi|manage)\.py$ - [F,L]
+RewriteRule \.(db|sqlite|log|bak|key|txt|md|ini|cfg|yml|yaml|toml|flag)$ - [F,L]
+RewriteRule ^(Dockerfile|LICENSE|requirements.*)$ - [F,L]
+
+# それ以外のリクエストはすべて index.py に渡す
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ index.py/$1 [QSA,L]

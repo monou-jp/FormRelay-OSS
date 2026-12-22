@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% if ok %}送信完了 / Thank you{% else %}送信エラー / Error{% endif %}</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+               font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+               background: Canvas; color: CanvasText; }
+        main { max-width: 32rem; margin: 1rem; padding: 2rem; text-align: center;
+               border: 1px solid rgba(127, 127, 127, .3); border-radius: 12px; }
+        h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+        p { line-height: 1.7; }
+        .detail { opacity: .75; font-size: .9rem; }
+        a { color: LinkText; }
+    </style>
+</head>
+<body>
+<main>
+    {% if ok %}
+    <h1>送信が完了しました<br><small>Thank you for your submission</small></h1>
+    <p>内容を受け付けました。<br>We have received your submission.</p>
+    {% else %}
+    <h1>送信できませんでした<br><small>Your submission could not be sent</small></h1>
+    <p class="detail">{{ message }}</p>
+    <p>お手数ですが、入力内容をご確認のうえもう一度お試しください。<br>Please check your input and try again.</p>
+    {% endif %}
+    {% if back_url %}
+    <p><a href="{{ back_url }}">&larr; 戻る / Back</a></p>
+    {% endif %}
+</main>
+</body>
+</html>

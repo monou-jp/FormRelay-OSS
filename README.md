@@ -1,161 +1,146 @@
 # FormRelay
 
-複数ドメインのWebサイトから送信されるフォームを、単一APIで受信・管理し、メール通知およびCRM的に管理できるシステムです。
-Bottle + Peewee + SQLite を使用しており、軽量かつ自己完結型で動作します。
+[![tests](https://github.com/monou-jp/FormRelay-OSS/actions/workflows/tests.yml/badge.svg)](https://github.com/monou-jp/FormRelay-OSS/actions/workflows/tests.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
-## 🌍 ウェブサイト / デモ
-[GitHub Pages](https://live.github.io/FormRelay-OSS/) で製品概要と導入方法を公開しています。
+複数の Web サイトのお問い合わせフォームを 1 か所で受け付け、メールで通知し、管理画面で対応状況まで管理できるセルフホスト型のフォームサーバーです。
 
-## 🌟 主な機能
+静的サイトや複数ドメインのサイトでも、フォームの `action` を FormRelay に向けるだけで使えます。
+Python と SQLite だけで動くので、共用レンタルサーバー（CGI）・VPS・Docker のどこにでも設置できます。
 
-- **フォーム受信API**: JSONまたはフォーム形式でデータを受信。
-- **セキュリティ**:
-  - Honeypot検知によるスパム対策
-  - 高度なコンテンツフィルタリング:
-    - 日本語文字数しきい値設定（日本語1文字だけのスパムを排除）
-    - URL含有数制限
-    - NGワードリスト
-  - IPベースのレート制限（Rate Limit）
-  - CORS制御（許可ドメイン設定）
-  - reCAPTCHA (v2) 対応
-  - IPブラックリスト
-- **通知**:
-  - SMTP経由のメール送信
-  - HTMLメール・添付ファイル対応
-  - フォームごとの通知先・テンプレート設定
-- **CRM管理画面**:
-  - モダンなダッシュボード（統計グラフ）
-  - 送信データのステータス管理（未対応 / 対応中 / 完了）
-  - 添付ファイルの安全な管理（要認証）
-  - 失敗したメールの再送機能
-- **メンテナンス**:
-  - 起動時の自動DBバックアップ（直近5件を保持）
-  - 構造変更時の自動マイグレーション
-- **ユーザー管理**: 権限管理（管理者 / 一般）およびログイン機能。
+- 製品サイト: <https://monou-jp.github.io/FormRelay-OSS/>
+- ドキュメント: [docs/](docs/)
 
-## 🛠 インストール
+## 主な機能
 
-1. リポジトリをクローンまたはダウンロードします。
-2. 依存関係をインストールします。
+**フォーム受信**
+- 通常の HTML フォーム・`fetch`（JSON / FormData）のどちらでも送信可能。日本語の項目名にも対応
+- フォームごとの入力チェック（必須・メール形式・最大文字数）
+- 送信後のリダイレクト（`_next`・完了ページ URL）。指定が無ければ完了ページを表示
+- 添付ファイル（拡張子・サイズ・個数の制限つき）
 
-```bash
-pip install bottle peewee jinja2 itsdangerous
-```
+**通知**
+- SMTP でのメール通知（HTML + テキスト、添付ファイル付き、Reply-To に送信者のアドレス）
+- フォームごとの通知先・件名・本文テンプレート
+- 送信者への自動返信メール
+- 失敗したメールの記録と再送
 
-## 🚀 起動方法
+**スパム・攻撃対策**
+- Honeypot、reCAPTCHA v2、IP ごとのレート制限、IP ブラックリスト、User-Agent チェック
+- 内容によるスパム判定（日本語必須、URL の数、NG ワード）
+- 送信元ドメインの制限（Origin / Referer）、オープンリダイレクト対策
 
-### 開発環境
+**管理画面（CRM）**
+- ダッシュボード（件数・直近 7 日のグラフ）
+- 送信データの検索・絞り込み・ステータス管理（未対応 / 対応中 / 完了 / スパム）・社内メモ・履歴
+- CSV 出力（Excel 対応）、一括操作
+- ユーザー管理（admin / user の 2 権限）
 
-```bash
-python main.py
-```
+**運用**
+- 管理コマンド（ユーザー作成・パスワード再設定・テストメール・バックアップ・データの完全削除など）
+- DB の自動バックアップ、起動時の自動マイグレーション
+- ヘルスチェック用エンドポイント `/healthz`
 
-デフォルトで `http://localhost:8080` にアクセスできます。
+## クイックスタート
 
-### デモデータの投入
-
-開発や動作確認のために、実務に即したサンプルデータを投入できます。
+Python 3.10 以上が必要です。
 
 ```bash
-# Windows (PowerShell)
-$env:PYTHONPATH="."; python seed_data.py
+git clone https://github.com/monou-jp/FormRelay-OSS.git
+cd FormRelay-OSS
+pip install -r requirements.txt
 
-# Linux / macOS
-PYTHONPATH=. python3 seed_data.py
+python manage.py create-user admin --role admin   # 管理者を作成（パスワードを入力）
+python manage.py seed-demo                        # デモ用のフォームとデータ（任意）
+python main.py                                    # http://localhost:8080
 ```
 
-### 本番環境 (WSGI)
+ブラウザで <http://localhost:8080> を開いてログインし、`examples/contact_form.html` から送信してみてください。
 
-`gunicorn` などのWSGIサーバーを使用して実行できます。
+Docker の場合（テスト用メールサーバー Mailpit 付き）:
 
 ```bash
-gunicorn main:app
+docker compose up --build
+# 管理画面 http://localhost:8080  （admin / change-me-please）
+# 届いたメール http://localhost:8025
 ```
 
-### CGI環境
+詳しい手順は **[クイックスタート](docs/getting-started.md)** を参照してください。
 
-ApacheなどのCGI環境で動作させる場合は、`main.py` を以下のように指定してください。
+## フォームへの組み込み
 
-```python
-import bottle
-from main import app
-bottle.run(app, server='cgi')
+```html
+<form action="https://forms.example.com/f/contact-form" method="POST">
+  <!-- スパム対策（人には見えない項目） -->
+  <input type="text" name="_honeypot" style="display:none" tabindex="-1" autocomplete="off">
+  <!-- 送信後に移動するページ（任意） -->
+  <input type="hidden" name="_next" value="https://www.example.com/thanks.html">
+
+  <input type="text" name="name" required>
+  <input type="email" name="email" required>
+  <textarea name="message"></textarea>
+  <button type="submit">送信</button>
+</form>
 ```
 
-## 🔐 初期設定
+## ドキュメント
 
-1. `config.py` を開き、以下の項目を環境に合わせて変更してください。
-   - `SECRET_KEY`: セッション暗号化用のキー
-   - `SMTP_*`: メール送信設定
-   - `BASE_URL`: 管理画面のベースURL（通知メール内のリンクに使用）
-   - `SPAM_CHECK_MIN_JP_CHARS`: 日本語判定時に必要な最低文字数（デフォルト: 3）
-   - `SPAM_CHECK_MAX_URLS`: 許容する最大URL数（デフォルト: 3）
-   - `SPAM_CHECK_NG_WORDS`: 拒否するワードのリスト
-2. 初回起動時に管理者ユーザーが作成されます。
-   - **ユーザー名**: `admin`
-   - **パスワード**: `admin123`
-   - *ログイン後、必ずユーザー管理画面からパスワードを変更してください。*
+| ドキュメント | 内容 |
+| --- | --- |
+| [クイックスタート](docs/getting-started.md) | 手元で動かして試すまで |
+| [フォーム送信 API](docs/api.md) | エンドポイント・特別な項目・応答・テンプレート・自動返信 |
+| [設定リファレンス](docs/configuration.md) | `config_local.py` / 環境変数で変えられる設定の一覧 |
+| [本番環境への設置](docs/deployment.md) | 共用サーバー（CGI）・VPS・Docker、公開前チェックリスト、バックアップ、アップデート |
+| [管理画面の使い方](docs/admin-guide.md) | 権限・送信データの管理・フォーム設定 |
+| [セキュリティポリシー](SECURITY.md) | 脆弱性の報告方法・セキュリティ設計 |
+| [変更履歴](CHANGELOG.md) | バージョンごとの変更点 |
+| [開発への参加](CONTRIBUTING.md) | 開発環境・テストの実行方法 |
 
-## 📝 API仕様
+## ディレクトリ構成
 
-### フォーム送信
+```
+FormRelay/
+├── main.py                 アプリ本体（python main.py で開発用サーバー起動）
+├── wsgi.py                 WSGI エントリーポイント（gunicorn など）
+├── index.py                CGI エントリーポイント（共用サーバー）
+├── manage.py               管理コマンド
+├── config.py               設定の既定値（編集しない）
+├── config_local.example.py ローカル設定の例 → config_local.py にコピーして使う
+├── app/
+│   ├── models/             DB モデル（Peewee）
+│   ├── routes/             フォーム受信 API・管理画面
+│   ├── templates/          管理画面の HTML（Jinja2）
+│   ├── utils/              認証・メール・スパム対策・バックアップなど
+│   ├── migrations.py       DB マイグレーション
+│   ├── maintenance.py      スパム再判定・データの完全削除
+│   └── demo.py             デモデータ
+├── deploy/                 Apache(CGI)・nginx・systemd の設定例
+├── docs/                   ドキュメント・製品サイト（GitHub Pages）
+├── examples/               フォームのサンプル
+├── tests/                  テスト
+├── Dockerfile / docker-compose.yml
+└── data/, uploads/         実行時に作られる（DB・ログ・添付ファイル。Git 管理外）
+```
 
-- **Endpoint**: `POST /api/form`
-- **Content-Type**: `application/x-www-form-urlencoded` または `multipart/form-data`
-
-#### 必須パラメータ
-- `form_id`: フォーム識別子（管理画面で作成）
-
-#### オプションパラメータ
-- `_next`: 送信後のリダイレクト先URL
-- `_honeypot`: スパム対策用の隠しフィールド（値が入っていると無視されます）
-- `g-recaptcha-response`: reCAPTCHAトークン（有効な場合）
-- その他、任意のフィールド名はすべて保存されます。
-
-## 🧪 テスト
-
-システムには、API、管理画面、およびブラウザシミュレーション（Selenium）のテストが含まれています。
-
-### 依存関係のインストール
-
-テストの実行には、以下の追加パッケージが必要です。
+## テスト
 
 ```bash
-pip install webtest selenium
+pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-### テストの実行方法
+Selenium の E2E テストは selenium と Chrome がある場合だけ実行され、無ければスキップされます。
 
-全てのテストを実行する前に、プロジェクトルートを `PYTHONPATH` に含める必要があります。
+## 技術スタック
 
-#### 1. API テスト (Unit/Integration)
-バリデーション、Honeypot、CORS、エラーログ出力などのAPI挙動を確認します。
+Python 3.10+ / [Bottle](https://bottlepy.org/) / [Peewee](https://docs.peewee-orm.com/) + SQLite / [Jinja2](https://jinja.palletsprojects.com/) / [itsdangerous](https://itsdangerous.palletsprojects.com/) / Bootstrap 5（管理画面）
 
-```bash
-# Windows (PowerShell)
-$env:PYTHONPATH="."; python -m unittest tests/test_api.py
+## ライセンス
 
-# Linux / macOS
-PYTHONPATH=. python3 -m unittest tests/test_api.py
-```
+[GNU Affero General Public License v3.0](LICENSE)
 
-#### 2. 管理画面テスト (Integration)
-ログイン、フォーム管理（CRUD）、送信データのステータス管理、ユーザー管理などを確認します。
+FormRelay を改変してネットワーク越しにサービスとして提供する場合は、利用者に改変後のソースコードを公開する必要があります。
 
-```bash
-# Windows (PowerShell)
-$env:PYTHONPATH="."; python -m unittest tests/test_admin.py
-```
+## 作者
 
-#### 3. Selenium テスト (E2E)
-実際のブラウザ（Chrome ヘッドレス）を使用して、フォーム送信の境界値テストや、管理画面からのフォーム作成フローを確認します。
-*※実行には Chrome ブラウザと対応する ChromeDriver が必要です。*
-
-```bash
-# Windows (PowerShell)
-$env:PYTHONPATH="."; python tests/test_selenium.py
-```
-
-## 📄 ライセンス
-
-GNU Affero General Public License v3 (AGPLv3)
+[門王 (monou.jp)](https://monou.jp) — 導入支援・カスタマイズのご相談も受け付けています。

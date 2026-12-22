@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormRelay fetch() sample</title>
+    <!--
+      FormRelay サンプルフォーム（JavaScript の fetch で送信し、ページ遷移せずに結果を表示）
+
+      ・Accept: application/json を付けると、リダイレクトせず JSON で結果が返ります。
+      ・FormData を使うので、添付ファイルもそのまま送れます。
+      ・送信元サイトのドメインを、管理画面のフォーム設定「Allowed Domains」に登録してください。
+    -->
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+        label { display: block; margin-top: 1rem; font-weight: 600; }
+        input, textarea { width: 100%; padding: .5rem; box-sizing: border-box; }
+        button { margin-top: 1.5rem; padding: .6rem 1.5rem; }
+        .hp { position: absolute; left: -10000px; }
+        #result { margin-top: 1rem; padding: .75rem; border-radius: 6px; display: none; }
+        #result.ok { display: block; background: #e7f6ec; color: #0a5c2b; }
+        #result.ng { display: block; background: #fdecea; color: #8a1c13; }
+    </style>
+</head>
+<body>
+<h1>お問い合わせ</h1>
+
+<form id="contact" action="http://localhost:8080/f/contact-form" method="POST">
+    <!-- Honeypot: 人には見えない欄。ボットが入力するとスパム扱いになる -->
+    <div class="hp" aria-hidden="true">
+        <input type="text" name="_honeypot" tabindex="-1" autocomplete="off">
+    </div>
+
+    <label for="name">お名前</label>
+    <input id="name" name="name" required>
+
+    <label for="email">メールアドレス</label>
+    <input id="email" name="email" type="email" required>
+
+    <label for="message">お問い合わせ内容</label>
+    <textarea id="message" name="message" rows="5" required></textarea>
+
+    <button type="submit">送信</button>
+</form>
+<div id="result" role="status"></div>
+
+<script>
+document.getElementById('contact').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const result = document.getElementById('result');
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+        const res = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'Accept': 'application/json' },
+        });
+        const data = await res.json();
+        if (res.ok) {
+            result.className = 'ok';
+            result.textContent = '送信しました。ありがとうございました。';
+            form.reset();
+        } else {
+            result.className = 'ng';
+            result.textContent = '送信できませんでした: ' + (data.error || res.status);
+        }
+    } catch (err) {
+        result.className = 'ng';
+        result.textContent = '通信エラーが発生しました。時間をおいて再度お試しください。';
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+</body>
+</html>

@@ -3,6 +3,9 @@
 {% block content %}
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2">Submissions <small class="text-muted fs-6">({{ total_count }})</small></h1>
+    <a href="/submissions/export.csv?{{ page_qs }}" class="btn btn-sm btn-outline-success">
+        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+    </a>
 </div>
 
 <div class="card mb-4">
@@ -143,10 +146,14 @@
     <div class="card-footer bg-white">
         <nav>
             <ul class="pagination justify-content-center mb-0">
-                {% for p in range(1, total_pages + 1) %}
+                {% for p in page_numbers %}
+                {% if p is none %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                {% else %}
                 <li class="page-item {% if p == page %}active{% endif %}">
                     <a class="page-link" href="?page={{ p }}&{{ page_qs }}">{{ p }}</a>
                 </li>
+                {% endif %}
                 {% endfor %}
             </ul>
         </nav>

@@ -79,6 +79,31 @@
                         </div>
                     </div>
 
+                    <hr>
+                    <h5 class="mb-3">Auto-reply to Submitter</h5>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="autoreply_enabled" class="form-check-input" id="autoreplyEnabled" {% if form and form.autoreply_enabled %}checked{% endif %}>
+                        <label class="form-check-label" for="autoreplyEnabled">Send an auto-reply email to the submitter</label>
+                        <div class="form-text">Sent only when the submission is not spam and the field below contains a valid email address.
+                            Use together with reCAPTCHA / rate limits so the form cannot be abused to send mail to third parties.</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Email field name</label>
+                            <input type="text" name="autoreply_email_field" class="form-control" value="{{ (form.autoreply_email_field if form else '') or 'email' }}">
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Auto-reply subject</label>
+                            <input type="text" name="autoreply_subject" class="form-control" value="{{ (form.autoreply_subject if form else '') or '' }}" placeholder="お問い合わせありがとうございます（{form_name}）">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Auto-reply body (plain text)</label>
+                        <textarea name="autoreply_body" class="form-control" rows="7" placeholder="{name} 様&#10;&#10;お問い合わせありがとうございます。以下の内容で受け付けました。&#10;&#10;{all_fields}">{{ (form.autoreply_body if form else '') or '' }}</textarea>
+                        <div class="form-text">Variables: <code>{form_name}</code>, <code>{submission_id}</code>, <code>{all_fields}</code> (all fields as text), and any form field like <code>{name}</code>.</div>
+                    </div>
+
+                    <hr>
                     <div class="mb-3 form-check">
                         <input type="checkbox" name="require_japanese" class="form-check-input" id="requireJapanese" {% if form and form.require_japanese %}checked{% endif %}>
                         <label class="form-check-label" for="requireJapanese">Require Japanese (Spam if no Japanese found)</label>

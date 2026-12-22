@@ -78,15 +78,3 @@ def purge_submission(submission):
     StatusHistory.delete().where(StatusHistory.submission == submission).execute()
     submission.delete_instance()
 
-
-def cleanup_old_submissions(days=90):
-    """days 日より古い送信データを、添付ファイル・履歴ごと削除する。削除件数を返す"""
-    from ..models.schema import Submission
-    limit_date = datetime.datetime.now() - datetime.timedelta(days=days)
-    count = 0
-    for sub in Submission.select().where(Submission.created_at < limit_date):
-        purge_submission(sub)
-        count += 1
-    if count:
-        logger.info("Cleaned up %d old submissions.", count)
-    return count

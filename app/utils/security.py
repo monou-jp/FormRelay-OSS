@@ -18,11 +18,21 @@ logger = logging.getLogger(__name__)
 
 # --- 送信元IP -------------------------------------------------------------
 def get_client_ip(req):
-    """送信元IPを返す。X-Forwarded-For は TRUST_PROXY_HEADERS が True のときだけ使う"""
+    """
+    送信元IPを返す。X-Forwarded-For は TRUST_PROXY_HEADERS が True のときだけ使う。
+
+    X-Forwarded-For の左側はクライアントが自由に書けるため、信頼できるプロキシが
+    付け足した右側（右から PROXY_COUNT 番目）の値を使う。
+    """
     if config.TRUST_PROXY_HEADERS:
         forwarded = req.environ.get('HTTP_X_FORWARDED_FOR', '')
-        if forwarded:
-            return forwarded.split(',')[0].strip()
+        hops = [h.strip() for h in forwarded.split(',') if h.strip()]
+        if hops:
+            try:
+                count = max(1, int(getattr(config, 'PROXY_COUNT', 1)))
+            except (TypeError, ValueError):
+                count = 1
+            return hops[-count] if len(hops) >= count else hops[0]
     return req.environ.get('REMOTE_ADDR', '') or ''
 
 

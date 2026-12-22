@@ -23,6 +23,11 @@ class FormConfig(BaseModel):
     cancel_url = CharField(null=True)
     require_japanese = BooleanField(default=False)
     validation_rules = TextField(null=True)  # JSON形式で保存
+    # 送信者への自動返信メール
+    autoreply_enabled = BooleanField(default=False)
+    autoreply_email_field = CharField(default='email')  # 送信者のメールアドレスが入る項目名
+    autoreply_subject = CharField(default='')
+    autoreply_body = TextField(null=True)  # テキスト形式。{項目名} で送信内容を差し込める
     is_active = BooleanField(default=True)
     created_at = DateTimeField(default=datetime.datetime.now)
 

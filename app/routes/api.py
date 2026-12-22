@@ -16,10 +16,10 @@ import config
 from ..models.schema import FormConfig, Submission, Attachment
 from ..utils.security import (check_rate_limit, validate_origin, verify_recaptcha, is_blacklisted_ip,
                               check_user_agent, is_spam_content, get_client_ip, safe_redirect_url,
-                              safe_filename, is_valid_email)
+                              safe_filename, is_valid_email, strip_newlines)
 from ..utils.email import send_email
 from ..utils.logger import logger
-from ..utils.notify import render_subject, render_body
+from ..utils.notify import render_subject, render_body, render_autoreply
 from ..utils.storage import ensure_private_dir
 
 API_PREFIXES = ('/api/', '/form/', '/f/')
@@ -33,6 +33,36 @@ EMAIL_FIELD_CANDIDATES = ('email', 'Email', 'mail', 'e-mail', 'メールアド�
 def _json_response(status, payload):
     return HTTPResponse(status=status, body=json.dumps(payload, ensure_ascii=False),
                         content_type='application/json; charset=utf-8')
+
+
+def _wants_html():
+    """ブラウザの通常のフォーム送信（Accept に text/html を含む）なら True"""
+    if _wants_json():
+        return False
+    return 'text/html' in (request.get_header('Accept', '') or '')
+
+
+def _back_url():
+    """結果ページの「戻る」リンク。http(s) の Referer だけを使う"""
+    referer = (request.get_header('Referer') or '').strip()
+    parts = urllib.parse.urlsplit(referer) if referer else None
+    if parts and parts.scheme in ('http', 'https') and parts.netloc:
+        return referer
+    return None
+
+
+def _result_page(status, ok, message=''):
+    """ブラウザ向けの完了・エラーページ（リダイレクト先が無いとき用）"""
+    from .admin_base import render_template
+    body = render_template('public_result.html', ok=ok, message=message, back_url=_back_url())
+    return HTTPResponse(status=status, body=body, content_type='text/html; charset=utf-8')
+
+
+def _error_response(status, message):
+    """エラー応答。ブラウザからの送信なら HTML、それ以外は JSON"""
+    if _wants_html():
+        return _result_page(status, False, message)
+    return _json_response(status, {"error": message})
 
 
 def _wants_json():
@@ -160,6 +190,18 @@ def _save_attachments(submission):
     return saved
 
 
+def _send_autoreply(cfg, data, submission):
+    """送信者が入力したメールアドレスへ自動返信する（アドレスが無い・不正なら送らない）"""
+    field = (cfg.autoreply_email_field or 'email').strip()
+    to_addr = (data.get(field) or '').strip()
+    if not is_valid_email(to_addr):
+        logger.info("Auto-reply skipped for submission %s (no valid address in field %r)",
+                    submission.id, field)
+        return
+    subject, body = render_autoreply(cfg, data, submission)
+    send_email(to_list=[to_addr], subject=subject, body=body, is_html=False, submission=submission)
+
+
 def setup_api_routes(app):
     @app.hook('after_request')
     def enable_cors():
@@ -188,38 +230,38 @@ def setup_api_routes(app):
 
         # 0. 送信サイズの上限
         if (request.content_length or 0) > config.MAX_REQUEST_SIZE:
-            return _json_response(413, {"error": "Request too large"})
+            return _error_response(413, "Request too large")
 
         # 1. IPブラックリスト
         if is_blacklisted_ip(ip):
             logger.warning("Submission rejected: blacklisted IP %s", ip)
-            return _json_response(403, {"error": "Forbidden IP"})
+            return _error_response(403, "Forbidden IP")
 
         # 2. レート制限
         if not check_rate_limit(ip):
             logger.warning("Submission rejected: rate limit exceeded for IP %s", ip)
-            return _json_response(429, {"error": "Too many requests"})
+            return _error_response(429, "Too many requests")
 
         # 3. User-Agent チェック（設定で有効な場合）
         if config.UA_CHECK_ENABLED and not check_user_agent(ua):
-            return _json_response(403, {"error": "Bot detected or UA missing"})
+            return _error_response(403, "Bot detected or UA missing")
 
         # 4. データの取得
         form_data = _read_form_data()
         if form_data is None:
-            return _json_response(400, {"error": "Invalid JSON body"})
+            return _error_response(400, "Invalid JSON body")
 
         form_id = form_id_path or form_data.get('form_id') or request.query.getunicode('form_id')
         if not form_id:
             logger.warning("Submission rejected: missing form_id from IP %s", ip)
-            return _json_response(400, {"error": "form_id is required"})
+            return _error_response(400, "form_id is required")
 
         # 5. フォーム設定
         cfg = FormConfig.get_or_none((FormConfig.form_id == form_id) & (FormConfig.is_active == True))  # noqa: E712
         if cfg is None:
             logger.warning("Submission rejected: form %r not found or inactive (IP %s, fields: %s)",
-                           form_id, ip, ', '.join(form_data.keys()))
-            return _json_response(404, {"error": "Form configuration not found or inactive"})
+                           form_id, ip, strip_newlines(', '.join(form_data.keys()), 500))
+            return _error_response(404, "Form configuration not found or inactive")
 
         def fail(status, message):
             """エラー時: JSON で返すか、エラー用ページ（cancel_url）へ戻す"""
@@ -229,7 +271,7 @@ def setup_api_routes(app):
                 response.status = 303
                 response.set_header('Location', target + sep + urllib.parse.urlencode({'error': message}))
                 return ''
-            return _json_response(status, {"error": message})
+            return _error_response(status, message)
 
         def succeed(message):
             next_url = safe_redirect_url(form_data.get('_next'), cfg, origin, referer)
@@ -238,12 +280,14 @@ def setup_api_routes(app):
                 response.status = 303
                 response.set_header('Location', redirect_url)
                 return ''
+            if _wants_html():
+                return _result_page(200, True)
             return {"status": "success", "message": message}
 
         # 6. 送信元ドメインの確認
         if not validate_origin(origin, cfg.allowed_domains, referer):
             logger.warning("Submission rejected: origin %r not allowed for form %s (IP %s)", origin, form_id, ip)
-            return _json_response(403, {"error": "Domain not allowed"})
+            return _error_response(403, "Domain not allowed")
 
         # 7. reCAPTCHA
         if config.RECAPTCHA_ENABLED and not verify_recaptcha(form_data.get('g-recaptcha-response'), ip):
@@ -294,5 +338,9 @@ def setup_api_routes(app):
         else:
             logger.info("Email notification skipped for form %s (disabled)", form_id)
 
-        # 13. 応答
+        # 13. 送信者への自動返信
+        if cfg.autoreply_enabled:
+            _send_autoreply(cfg, cleaned, submission)
+
+        # 14. 応答
         return succeed("Submission received")

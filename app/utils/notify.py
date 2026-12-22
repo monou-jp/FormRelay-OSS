@@ -74,3 +74,41 @@ def render_body(cfg, data, submission=None, heading=None):
         link = f'{config.BASE_URL.rstrip("/")}/submissions/{submission.id}'
         body += f'<p><a href="{html.escape(link)}">管理画面で開く / View in admin</a></p>'
     return body
+
+
+# --- 送信者への自動返信 ---------------------------------------------------
+DEFAULT_AUTOREPLY_SUBJECT = 'Thank you for your submission ({form_name})'
+DEFAULT_AUTOREPLY_BODY = ('Thank you for contacting us.\n'
+                          'We have received the following information:\n\n'
+                          '{all_fields}\n')
+
+
+def format_fields_text(data):
+    """送信内容を「項目名: 値」のテキストにする（自動返信の {all_fields} 用）"""
+    lines = []
+    for k, v in data.items():
+        value = str(v or '')
+        if '\n' in value:
+            lines.append(f'{k}:\n  ' + value.replace('\n', '\n  '))
+        else:
+            lines.append(f'{k}: {value}')
+    return '\n'.join(lines)
+
+
+def render_autoreply(cfg, data, submission=None):
+    """自動返信メールの (件名, 本文テキスト) を返す。テンプレートが壊れていれば既定の文面を使う"""
+    values = _TemplateValues({k: str(v or '') for k, v in data.items()})
+    values['form_name'] = cfg.name
+    values['all_fields'] = format_fields_text(data)
+    values['submission_id'] = str(submission.id) if submission is not None else ''
+
+    subject_values = _TemplateValues({k: strip_newlines(v, 100) for k, v in values.items()})
+    try:
+        subject = _render(cfg.autoreply_subject or DEFAULT_AUTOREPLY_SUBJECT, subject_values)
+    except (ValueError, IndexError, KeyError):
+        subject = _render(DEFAULT_AUTOREPLY_SUBJECT, subject_values)
+    try:
+        body = _render(cfg.autoreply_body or DEFAULT_AUTOREPLY_BODY, values)
+    except (ValueError, IndexError, KeyError):
+        body = _render(DEFAULT_AUTOREPLY_BODY, values)
+    return strip_newlines(subject, max_length=200), body

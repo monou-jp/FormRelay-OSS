@@ -1,0 +1,30 @@
+# お試し用の構成: FormRelay + Mailpit（送信メールをブラウザで確認できるダミーSMTP）
+#
+#   docker compose up --build
+#   管理画面: http://localhost:8080   （ユーザー名 admin / パスワードは下の INITIAL_ADMIN_PASSWORD）
+#   届いたメール: http://localhost:8025
+#
+# 本番で使う場合は INITIAL_ADMIN_PASSWORD を消し、SMTP 設定を実際のサーバーに変えてください。
+services:
+  formrelay:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      FORMRELAY_BASE_URL: "http://localhost:8080"
+      FORMRELAY_INITIAL_ADMIN_PASSWORD: "change-me-please"
+      FORMRELAY_SMTP_SERVER: "mailpit"
+      FORMRELAY_SMTP_PORT: "1025"
+      FORMRELAY_FROM_EMAIL: "noreply@example.com"
+    volumes:
+      - formrelay-data:/data
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8025:8025"
+
+volumes:
+  formrelay-data:

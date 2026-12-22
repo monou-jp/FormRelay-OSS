@@ -92,6 +92,15 @@ class TestOriginAndRedirect(unittest.TestCase):
         with patch.object(config, 'TRUST_PROXY_HEADERS', False):
             self.assertEqual(get_client_ip(Req()), '10.0.0.1')
 
+    def test_forwarded_for_uses_rightmost_trusted_hop(self):
+        """クライアントが X-Forwarded-For の先頭を偽装しても、プロキシが付けた値を使う"""
+        class Req(object):
+            environ = {'HTTP_X_FORWARDED_FOR': '6.6.6.6, 203.0.113.9', 'REMOTE_ADDR': '127.0.0.1'}
+        with patch.object(config, 'TRUST_PROXY_HEADERS', True), patch.object(config, 'PROXY_COUNT', 1):
+            self.assertEqual(get_client_ip(Req()), '203.0.113.9')
+        with patch.object(config, 'TRUST_PROXY_HEADERS', True), patch.object(config, 'PROXY_COUNT', 2):
+            self.assertEqual(get_client_ip(Req()), '6.6.6.6')
+
     def test_safe_filename(self):
         name = safe_filename('../../etc/passwd')
         self.assertNotIn('/', name)

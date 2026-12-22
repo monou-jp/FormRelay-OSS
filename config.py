@@ -7,7 +7,7 @@ FormRelay の設定
   2. 環境変数 FORMRELAY_<設定名> で指定する（例: FORMRELAY_SMTP_SERVER）
 
 config_local.py は .gitignore 済みです。パスワードなどの秘密情報はそちらに書いてください。
-設定例は config_local.example.py を参照してください。
+設定例は config_local.example.py、設定項目の一覧は docs/configuration.md を参照してください。
 """
 import os
 import secrets
@@ -49,6 +49,10 @@ SESSION_COOKIE_SECURE = None
 # リバースプロキシ配下で X-Forwarded-For を信用するか。
 # 信用すると送信元IPを偽装できるため、前段にプロキシがある場合だけ True にしてください。
 TRUST_PROXY_HEADERS = False
+# 前段にあるリバースプロキシの段数（nginx 1台なら 1）。
+# X-Forwarded-For の右から この数番目 の値を送信元IPとして使います
+# （左側の値はクライアントが自由に書けるため信用しません）。
+PROXY_COUNT = 1
 
 # ログイン試行の制限（同じIPから LOGIN_MAX_ATTEMPTS 回失敗すると LOGIN_LOCK_MINUTES 分ロック）
 LOGIN_MAX_ATTEMPTS = 5
@@ -58,10 +62,12 @@ LOGIN_LOCK_MINUTES = 15
 INITIAL_ADMIN_PASSWORD = ''
 
 # --- データベース ---------------------------------------------------------
-DATABASE_PATH = os.path.join(DATA_DIR, 'formrelay.db')
+DATABASE_PATH = None                    # 未指定なら DATA_DIR/formrelay.db
+# SQLite のジャーナルモード。NFS などのネットワークドライブ上では 'delete' にしてください
+SQLITE_JOURNAL_MODE = 'wal'
 
 # --- アップロード ---------------------------------------------------------
-UPLOAD_DIR = os.path.join(BASE_DIR, 'uploads')
+UPLOAD_DIR = None                       # 未指定なら BASE_DIR/uploads
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024      # 1ファイルあたりの上限（バイト）
 MAX_REQUEST_SIZE = 25 * 1024 * 1024     # 1回の送信全体の上限（バイト）
 MAX_FILES_PER_SUBMISSION = 5
@@ -103,14 +109,22 @@ DEBUG = False
 
 # --- ログ・バックアップ ---------------------------------------------------
 LOG_LEVEL = 'INFO'
-LOG_FILE = os.path.join(DATA_DIR, 'app.log')
+LOG_FILE = None                         # 未指定なら DATA_DIR/app.log（'' でファイル出力なし）
 BACKUP_INTERVAL_HOURS = 24              # 自動バックアップの間隔（時間）
 BACKUP_KEEP = 5                         # 残すバックアップの数
 
 
+# 型が決まらない（既定値が None の）パス設定。環境変数では文字列として扱う
+_PATH_SETTINGS = ('DATABASE_PATH', 'UPLOAD_DIR', 'LOG_FILE')
+
 # --- 環境変数による上書き -------------------------------------------------
 for _name, _value in list(globals().items()):
-    if _name.isupper() and _name not in ('BASE_DIR', 'SECRET_KEY'):
+    if _name.isupper() and not _name.startswith('_') and _name not in ('BASE_DIR', 'SECRET_KEY'):
+        if _name in _PATH_SETTINGS:
+            _raw = os.getenv('FORMRELAY_' + _name)
+            if _raw is not None:
+                globals()[_name] = _raw
+            continue
         globals()[_name] = _env(_name, _value)
 
 # --- config_local.py による上書き ----------------------------------------
@@ -118,6 +132,15 @@ try:
     from config_local import *  # noqa: F401,F403
 except ImportError:
     pass
+
+# --- DATA_DIR を基準にしたパスの補完 ---------------------------------------
+# （DATA_DIR だけを変えた場合にも DB・ログが一緒に移動するよう、上書きの後で決める）
+if not DATABASE_PATH:
+    DATABASE_PATH = os.path.join(DATA_DIR, 'formrelay.db')
+if not UPLOAD_DIR:
+    UPLOAD_DIR = os.path.join(BASE_DIR, 'uploads')
+if LOG_FILE is None:
+    LOG_FILE = os.path.join(DATA_DIR, 'app.log')
 
 
 def _load_or_create_secret_key():

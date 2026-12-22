@@ -2,17 +2,17 @@
 データベースのマイグレーション（既存DBへのカラム追加）
 
 起動時に自動で呼ばれます。手動で実行する場合:
-    python migrate_db.py
+    python manage.py migrate
 
 注意: CGI では標準出力がそのまま HTTP レスポンスになるため、
 このモジュールでは print を使わず logger に出力します。
 """
 import logging
 
-from peewee import BooleanField
+from peewee import BooleanField, CharField, TextField
 from playhouse.migrate import SqliteMigrator, migrate
 
-from app.models.base import db
+from .models.base import db
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +21,10 @@ MIGRATIONS = [
     ('formconfig', 'require_japanese', BooleanField(default=False)),
     ('submission', 'is_deleted', BooleanField(default=False)),
     ('user', 'must_change_password', BooleanField(default=False)),
+    ('formconfig', 'autoreply_enabled', BooleanField(default=False)),
+    ('formconfig', 'autoreply_email_field', CharField(default='email')),
+    ('formconfig', 'autoreply_subject', CharField(default='')),
+    ('formconfig', 'autoreply_body', TextField(null=True)),
 ]
 
 
@@ -51,8 +55,3 @@ def run_migrations(migrations=None):
             logger.error("Migration failed for %s.%s: %s", table, column, e)
     return added
 
-
-if __name__ == '__main__':
-    logging.basicConfig(level=logging.INFO)
-    result = run_migrations()
-    print('Added columns: ' + (', '.join(result) if result else '(none)'))

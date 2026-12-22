@@ -1,4 +1,6 @@
+import csv
 import datetime
+import io
 import json
 import os
 import re
@@ -16,7 +18,7 @@ from ..utils.email import send_email
 from ..utils.logger import logger
 from ..utils.notify import render_subject, render_body
 from ..utils.security import (get_client_ip, is_login_locked, record_login_failure,
-                              clear_login_failures, is_valid_email)
+                              clear_login_failures, is_valid_email, strip_newlines)
 from ..utils.backup import delete_submission_files
 
 FORM_ID_RE = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
@@ -75,6 +77,50 @@ def _is_http_url(value):
     return parts.scheme in ('http', 'https') and bool(parts.netloc)
 
 
+def _filtered_submissions(query_params):
+    """一覧・CSV 共通の絞り込み。(query, form_id, status, q) を返す"""
+    form_id = query_params.get('form_id') or ''
+    status = query_params.get('status')
+    if status is None:
+        status = 'exclude_spam'
+    q = (query_params.get('q') or '').strip()
+
+    query = Submission.select().join(FormConfig).where(Submission.is_deleted == False)  # noqa: E712
+    if form_id:
+        query = query.where(FormConfig.form_id == form_id)
+    if status == 'exclude_spam':
+        query = query.where(Submission.status != 'spam')
+    elif status in VALID_STATUSES:
+        query = query.where(Submission.status == status)
+    elif status:
+        status = ''
+    if q:
+        query = query.where(Submission.data.contains(q))
+    return query, form_id, status, q
+
+
+def _page_window(page, total_pages, radius=3):
+    """ページ送りに出すページ番号。離れた所は None（… 表示）にする"""
+    pages = []
+    for p in range(1, total_pages + 1):
+        if p in (1, total_pages) or abs(p - page) <= radius:
+            pages.append(p)
+        elif pages and pages[-1] is not None:
+            pages.append(None)
+    return pages
+
+
+_CSV_FORMULA_PREFIXES = ('=', '+', '-', '@', '\t', '\r')
+
+
+def _csv_safe(value):
+    """Excel などで数式として実行されないよう、先頭が = + - @ の値に ' を付ける（CSVインジェクション対策）"""
+    value = '' if value is None else str(value)
+    if value.startswith(_CSV_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
 def setup_admin_routes(app):
     # --- Auth ---
     @app.get('/login')
@@ -97,7 +143,8 @@ def setup_admin_routes(app):
         user = User.get_or_none(User.username == username)
         if not (user and user.is_active and check_password(password, user.password)):
             record_login_failure(ip)
-            logger.warning("Login failed for user: %s (IP %s)", username, ip)
+            # 改行などを含むユーザー名でログを偽装されないよう整えてから記録する
+            logger.warning("Login failed for user: %r (IP %s)", strip_newlines(username, 64), ip)
             return render_template('login.html', error='Invalid username or password')
 
         clear_login_failures(ip)
@@ -113,15 +160,22 @@ def setup_admin_routes(app):
             user.save()
 
         _set_session_cookie(user)
-        logger.info("User logged in: %s", username)
+        logger.info("User logged in: %r", strip_newlines(username, 64))
         if user.must_change_password:
             return redirect('/change_password')
         return redirect('/')
 
-    @app.get('/logout')
+    @app.post('/logout')
+    @login_required
     def logout():
+        # POST + CSRF トークン必須（他サイトから勝手にログアウトさせられないように）
         response.delete_cookie(config.SESSION_NAME, path='/')
         return redirect('/login')
+
+    @app.get('/logout')
+    def logout_get():
+        # 古いリンク・ブックマーク用。ログアウトはせずに画面へ戻す
+        return redirect('/')
 
     # --- Dashboard ---
     @app.get('/')
@@ -181,23 +235,7 @@ def setup_admin_routes(app):
         view_mode = query_params.get('view_mode', 'standard')
         if view_mode not in ('standard', 'detailed'):
             view_mode = 'standard'
-        form_id = query_params.get('form_id') or ''
-        status = query_params.get('status')
-        if status is None:
-            status = 'exclude_spam'
-        q = (query_params.get('q') or '').strip()
-
-        query = Submission.select().join(FormConfig).where(Submission.is_deleted == False)  # noqa: E712
-        if form_id:
-            query = query.where(FormConfig.form_id == form_id)
-        if status == 'exclude_spam':
-            query = query.where(Submission.status != 'spam')
-        elif status in VALID_STATUSES:
-            query = query.where(Submission.status == status)
-        elif status:
-            status = ''
-        if q:
-            query = query.where(Submission.data.contains(q))
+        query, form_id, status, q = _filtered_submissions(query_params)
 
         total_count = query.count()
         total_pages = max(1, (total_count + per_page - 1) // per_page)
@@ -212,6 +250,7 @@ def setup_admin_routes(app):
         return render_template('submissions_list.html',
                                submissions=submissions,
                                page=page,
+                               page_numbers=_page_window(page, total_pages),
                                per_page=per_page,
                                per_page_choices=PER_PAGE_CHOICES,
                                view_mode=view_mode,
@@ -222,6 +261,44 @@ def setup_admin_routes(app):
                                current_form_id=form_id,
                                current_status=status,
                                q=q)
+
+    @app.get('/submissions/export.csv')
+    @login_required
+    def export_submissions():
+        """今の絞り込み条件で送信データを CSV（UTF-8 BOM 付き・Excel 対応）で出力する"""
+        query, _, _, _ = _filtered_submissions(request.query.decode())
+        query = query.order_by(Submission.created_at.desc())
+
+        rows = []
+        field_names = []
+        seen = set()
+        for sub in query:
+            try:
+                data = json.loads(sub.data)
+            except (ValueError, TypeError):
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
+            for k in data:
+                if k not in seen:
+                    seen.add(k)
+                    field_names.append(k)
+            rows.append((sub, data))
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(['id', 'created_at', 'form_id', 'form_name', 'status', 'ip_address'] + field_names)
+        for sub, data in rows:
+            writer.writerow([_csv_safe(v) for v in
+                             [sub.id, sub.created_at.strftime('%Y-%m-%d %H:%M:%S'), sub.form.form_id,
+                              sub.form.name, sub.status, sub.ip_address]
+                             + [data.get(k, '') for k in field_names]])
+
+        filename = 'submissions_' + datetime.datetime.now().strftime('%Y%m%d_%H%M%S') + '.csv'
+        response.content_type = 'text/csv; charset=utf-8'
+        response.set_header('Content-Disposition', f'attachment; filename="{filename}"')
+        logger.info("CSV export by %r: %d rows", request.user.username, len(rows))
+        return '\ufeff' + buf.getvalue()
 
     @app.post('/submissions/bulk-update')
     @login_required
@@ -413,6 +490,10 @@ def setup_admin_routes(app):
             'cancel_url': (f.getunicode('cancel_url') or '').strip() or None,
             'require_japanese': f.get('require_japanese') == 'on',
             'validation_rules': (f.getunicode('validation_rules') or '').strip() or None,
+            'autoreply_enabled': f.get('autoreply_enabled') == 'on',
+            'autoreply_email_field': (f.getunicode('autoreply_email_field') or '').strip() or 'email',
+            'autoreply_subject': (f.getunicode('autoreply_subject') or '').strip(),
+            'autoreply_body': f.getunicode('autoreply_body') or None,
             'is_active': f.get('is_active') == 'on',
         }
 
@@ -427,6 +508,8 @@ def setup_admin_routes(app):
         bad = [e for e in emails if not is_valid_email(e)]
         if bad:
             errors.append('Invalid email address: ' + ', '.join(bad))
+        if data['autoreply_enabled'] and not (data['autoreply_body'] or '').strip():
+            errors.append('Auto-reply body is required when auto-reply is enabled.')
         for key in ('success_url', 'cancel_url'):
             if not _is_http_url(data[key]):
                 errors.append(f'{key} must start with http://, https:// or /.')
@@ -518,6 +601,21 @@ def setup_admin_routes(app):
         u.save()
         state = "activated" if u.is_active else "deactivated"
         return _redirect_with('/users', success=f'User {u.username} {state}')
+
+    @app.post('/users/<id:int>/role')
+    @admin_required
+    def change_user_role(id):
+        role = request.forms.get('role') or ''
+        if role not in ('admin', 'user'):
+            return _redirect_with('/users', error='Invalid role')
+        if request.user.id == id:
+            return _redirect_with('/users', error='You cannot change your own role')
+        u = User.get_or_none(User.id == id)
+        if u is None:
+            return _redirect_with('/users', error='User not found')
+        u.role = role
+        u.save()
+        return _redirect_with('/users', success=f'User {u.username} is now {role}')
 
     @app.post('/users/<id:int>/reset_password')
     @admin_required

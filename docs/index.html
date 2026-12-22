@@ -83,7 +83,7 @@
                         <i class="fas fa-user-tie"></i>
                     </div>
                     <h3 class="text-xl font-bold mb-3 text-slate-800">CRMダッシュボード</h3>
-                    <p class="text-slate-600 leading-relaxed">送信データをステータス管理（未対応/対応中/完了）。添付ファイルも管理画面から安全にプレビュー・DL可能です。</p>
+                    <p class="text-slate-600 leading-relaxed">送信データをステータス管理（未対応/対応中/完了）。添付ファイルはログインした人だけがダウンロードでき、CSV出力にも対応しています。</p>
                 </div>
                 <!-- Email -->
                 <div class="feature-card p-8 bg-slate-50 rounded-3xl border border-slate-100">
@@ -158,7 +158,7 @@
                         </div>
                         <div class="mt-4 flex gap-4 text-emerald-400 font-bold italic">
                             <span class="text-slate-600 select-none">>>></span>
-                            <span>Tests Passed: 12 cases, 0 failures</span>
+                            <span>Unit / Integration / E2E tests: all passed</span>
                         </div>
                     </div>
                 </div>
@@ -189,7 +189,7 @@
                         <code class="bg-indigo-50 text-indigo-700 px-2 py-1 rounded">_next</code> パラメータ
                     </h3>
                     <p class="text-slate-600 mb-6 leading-relaxed">
-                        フォーム送信が成功した後のリダイレクト先を指定します。管理画面で設定したURLよりも優先されます。
+                        フォーム送信が成功した後のリダイレクト先を指定します。管理画面で設定したURLよりも優先されます（オープンリダイレクト対策のため、許可ドメイン・送信元サイト・完了ページと同じサイトのURLだけが使われます）。
                     </p>
                     <div class="bg-slate-900 rounded-xl p-6 overflow-x-auto">
                         <code class="text-indigo-300">
@@ -225,9 +225,11 @@
                         <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-lg">1</div>
                         <div>
                             <h3 class="text-xl font-bold mb-2">サーバーの準備</h3>
-                            <p class="text-slate-600 mb-4">Python環境でリポジトリをクローンし、必要なライブラリをインストールします。</p>
-                            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-indigo-300">
-                                pip install bottle peewee jinja2 itsdangerous
+                            <p class="text-slate-600 mb-4">Python 3.10 以上の環境でリポジトリをクローンし、必要なライブラリをインストールします。</p>
+                            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-indigo-300 overflow-x-auto">
+                                git clone https://github.com/monou-jp/FormRelay-OSS.git<br>
+                                cd FormRelay-OSS<br>
+                                pip install -r requirements.txt
                             </div>
                         </div>
                     </div>
@@ -235,8 +237,9 @@
                         <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-lg">2</div>
                         <div>
                             <h3 class="text-xl font-bold mb-2">起動と設定</h3>
-                            <p class="text-slate-600 mb-4">`main.py` を実行して起動。管理画面にアクセスし、最初のフォームIDを作成します。</p>
-                            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-indigo-300">
+                            <p class="text-slate-600 mb-4">管理者を作成して起動。管理画面にログインし、最初のフォームを作成します。Docker でも試せます。詳しくは <a class="text-indigo-600 underline" href="https://github.com/monou-jp/FormRelay-OSS/blob/main/docs/getting-started.md">クイックスタート</a> を参照してください。</p>
+                            <div class="bg-slate-900 rounded-xl p-4 font-mono text-sm text-indigo-300 overflow-x-auto">
+                                python manage.py create-user admin --role admin<br>
                                 python main.py
                             </div>
                         </div>
@@ -272,7 +275,7 @@
                 Developed by <a href="https://monou.jp" class="text-indigo-600 hover:underline">門王(monou.jp)</a>. カスタマイズの依頼など受付中。
             </div>
             <div class="flex gap-8">
-                <a href="https://github.com/live/FormRelay-OSS" class="hover:text-indigo-600 transition font-medium">GitHub Repository</a>
+                <a href="https://github.com/monou-jp/FormRelay-OSS" class="hover:text-indigo-600 transition font-medium">GitHub Repository</a>
                 <a href="https://monou.jp" class="hover:text-indigo-600 transition font-medium">Contact</a>
             </div>
         </div>

@@ -1,0 +1,28 @@
+# systemd で gunicorn を常駐させる例
+#   sudo cp deploy/formrelay.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now formrelay
+#
+# /opt/formrelay にリポジトリ、/opt/formrelay/.venv に仮想環境がある前提です。
+[Unit]
+Description=FormRelay form relay server
+After=network.target
+
+[Service]
+Type=simple
+User=formrelay
+Group=formrelay
+WorkingDirectory=/opt/formrelay
+Environment=FORMRELAY_DATA_DIR=/var/lib/formrelay
+Environment=FORMRELAY_UPLOAD_DIR=/var/lib/formrelay/uploads
+ExecStart=/opt/formrelay/.venv/bin/gunicorn --preload --workers 2 --bind 127.0.0.1:8080 wsgi:application
+Restart=on-failure
+
+# 権限を絞る
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/formrelay
+
+[Install]
+WantedBy=multi-user.target
